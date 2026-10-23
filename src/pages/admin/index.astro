@@ -1,0 +1,242 @@
+---
+import { CATEGORIES } from '../../lib/site';
+---
+<!doctype html>
+<html lang="ka" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<title>მართვის პანელი · monoflowers</title>
+<link rel="icon" href="/favicon.svg" />
+<script is:inline>try{const t=localStorage.getItem('theme');if(t==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
+<style is:global>
+@font-face{font-family:"BPG Mrgvlovani";src:url(/fonts/bpg-mrgvlovani-webfont.woff2) format("woff2"),url(/fonts/bpg-mrgvlovani-webfont.woff) format("woff");font-display:swap}
+:root{--bg:#f6ecd6;--card:#fffaf0;--ink:#3b0d0d;--muted:#86605a;--line:#dfc3b0;--btn:#760000;--btn-ink:#f6ecd6;--badge:#f0d9cc;--err:#a40000}
+[data-theme=dark]{--bg:#2a0a0c;--card:#3a1214;--ink:#f6ecd6;--muted:#cdb3a6;--line:#6e2226;--btn:#f6ecd6;--btn-ink:#3a0a0c;--badge:#4f1a1d;--err:#ff9c8f;color-scheme:dark}
+*{box-sizing:border-box}html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "BPG Mrgvlovani",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.top img{height:18px;display:block}.top b{font-size:14px;color:var(--muted);font-weight:400}
+h1{font-size:20px;margin:6px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 5px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--btn);outline-offset:-1px}
+.btn{font:inherit;border-radius:6px;border:1px solid var(--btn);background:var(--btn);color:var(--btn-ink);padding:10px 16px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}.btn.danger{background:none;color:var(--err);border-color:var(--err)}
+.btn[disabled]{opacity:.55;cursor:wait}.full{width:100%}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.msg{border-radius:6px;padding:10px 12px;margin:0 0 14px;font-size:14px;border:1px solid var(--line);background:var(--badge)}.msg.err{color:var(--err);border-color:var(--err)}
+.bar{display:flex;gap:8px;margin-bottom:12px}.bar input{flex:1;min-width:0}.bar select{width:auto;max-width:42%}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.item img,.item .ph{width:56px;height:56px;border-radius:6px;object-fit:cover;background:#f4f1ee;flex:none}
+.item .t{flex:1;min-width:0}.item .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .s{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:var(--badge);margin-right:4px}
+.checks{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}.checks label{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:15px}.checks input{width:20px;height:20px;min-height:0}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ph-i{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#f4f1ee}
+.ph-i img{width:100%;height:100%;object-fit:cover;display:block}
+.ph-i .x,.ph-i .l{position:absolute;top:4px;width:26px;height:26px;border-radius:6px;border:0;background:rgba(42,10,12,.8);color:#f6ecd6;font-size:15px;line-height:1;cursor:pointer;padding:0}
+.ph-i .x{right:4px}.ph-i .l{left:4px}.ph-i .main{position:absolute;bottom:0;left:0;right:0;font-size:10px;text-align:center;background:rgba(118,0,0,.85);color:#f6ecd6}
+.add{aspect-ratio:1;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--muted);font-size:28px;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.sticky{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:10px;justify-content:center;z-index:4}
+.sticky .btn{flex:1;max-width:340px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><img src="/logo-light.png" alt="monoflowers" /><b>მართვის პანელი</b></header>
+<main class="wrap">
+  <div id="note" class="msg" hidden></div>
+
+  <section id="v-loading"><p class="hint">იტვირთება…</p></section>
+
+  <section id="v-nocfg" hidden>
+    <div class="card">
+      <h1>პანელი ჯერ არ არის გამართული</h1>
+      <p>სერვერზე აკლია ეს პარამეტრები:</p>
+      <p id="missing" style="font-family:monospace;font-size:14px"></p>
+      <p class="hint">დაამატე ისინი Cloudflare Pages-ის პროექტის პარამეტრებში (Settings → Variables and Secrets) და თავიდან გაუშვი deploy.</p>
+    </div>
+  </section>
+
+  <section id="v-login" hidden>
+    <form id="f-login" class="card" style="max-width:380px;margin:40px auto 0">
+      <h1>შესვლა</h1>
+      <label for="pw">პაროლი</label>
+      <input id="pw" type="password" autocomplete="current-password" required />
+      <div id="login-err" class="msg err" style="margin:12px 0 0" hidden></div>
+      <button class="btn full" style="margin-top:16px">შესვლა</button>
+    </form>
+  </section>
+
+  <section id="v-list" hidden>
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <h1 style="margin:0">პროდუქტები <span id="count" class="hint"></span></h1>
+      <button id="logout" class="btn ghost" style="flex:none">გასვლა</button>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="ძებნა…" />
+      <select id="fcat"><option value="">ყველა</option>{Object.entries(CATEGORIES).map(([k, v]) => <option value={k}>{v}</option>)}</select>
+    </div>
+    <div id="list" class="list"></div>
+    <div class="sticky"><button id="new" class="btn">+ ახალი პროდუქტი</button></div>
+  </section>
+
+  <section id="v-edit" hidden>
+    <form id="f-edit" novalidate>
+      <div class="row" style="align-items:center;margin-bottom:6px">
+        <h1 id="e-title" style="margin:0">რედაქტირება</h1>
+        <button type="button" id="back" class="btn ghost" style="flex:none">← უკან</button>
+      </div>
+      <div id="e-err" class="msg err" hidden></div>
+      <div class="card">
+        <label for="e-name">სახელი</label><input id="e-name" required />
+        <div class="row">
+          <div><label for="e-price">ფასი (₾)</label><input id="e-price" inputmode="decimal" required /></div>
+          <div><label for="e-old">ძველი ფასი (₾)</label><input id="e-old" inputmode="decimal" placeholder="არ არის" /></div>
+        </div>
+        <div class="row">
+          <div><label for="e-cat">კატეგორია</label><select id="e-cat">{Object.entries(CATEGORIES).map(([k, v]) => <option value={k}>{v}</option>)}</select></div>
+          <div style="flex:.55"><label for="e-order">რიგი</label><input id="e-order" inputmode="numeric" placeholder="—" /></div>
+        </div>
+        <label for="e-desc">აღწერა</label><textarea id="e-desc" required></textarea>
+        <div class="checks">
+          <label><input type="checkbox" id="e-av" /> მარაგშია</label>
+          <label><input type="checkbox" id="e-ft" /> ჰიტი (რჩეული)</label>
+        </div>
+        <label>ფოტოები (მაქს. 4)</label>
+        <div id="photos" class="photos"></div>
+        <input id="file" type="file" accept="image/*" multiple hidden />
+        <p class="hint">პირველი ფოტო მთავარია. ← ღილაკით ფოტოს პირველ ადგილზე გადაიტან. ატვირთვამდე ფოტო ავტომატურად შემცირდება.</p>
+      </div>
+      <button type="button" id="del" class="btn danger full" style="margin-top:16px">პროდუქტის წაშლა</button>
+      <div class="sticky"><button id="save" class="btn">შენახვა</button></div>
+    </form>
+  </section>
+</main>
+
+<script is:inline define:vars={{ CATS: CATEGORIES }}>
+const $ = id => document.getElementById(id);
+const views = ['loading', 'nocfg', 'login', 'list', 'edit'];
+const show = v => { views.forEach(x => $('v-' + x).hidden = x !== v); scrollTo(0, 0); };
+const api = async (path, body) => {
+  const r = await fetch('/api/admin/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401 && path !== 'login') { show('login'); throw new Error('auth'); }
+  if (!r.ok) throw Object.assign(new Error(j.error || 'http ' + r.status), { j, status: r.status });
+  return j;
+};
+const note = (t, err) => { const n = $('note'); n.textContent = t; n.className = 'msg' + (err ? ' err' : ''); n.hidden = !t; };
+const gel = n => n == null ? '' : n + ' ₾';
+let products = [], cur = null, photos = [];
+
+async function init() {
+  try {
+    const s = await api('status');
+    if (!s.configured) { $('missing').textContent = s.missing.join(', '); return show('nocfg'); }
+    if (!s.authed) return show('login');
+    await loadList();
+  } catch (e) {
+    if (e.message === 'auth') return;
+    $('missing').textContent = 'API მიუწვდომელია'; show('nocfg');
+  }
+}
+async function loadList() {
+  show('loading');
+  const j = await api('products');
+  products = j.products.sort((a, b) => (a.category > b.category ? 1 : a.category < b.category ? -1 : (a.order ?? 999) - (b.order ?? 999)));
+  renderList(); show('list');
+}
+function renderList() {
+  const q = $('q').value.trim().toLowerCase(), c = $('fcat').value;
+  const items = products.filter(p => (!c || p.category === c) && (!q || (p.name + ' ' + p.description + ' ' + p.id).toLowerCase().includes(q)));
+  $('count').textContent = '(' + items.length + ')';
+  $('list').innerHTML = '';
+  items.forEach(p => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'item';
+    const img = p.images?.[0] ? `<img loading="lazy" src="${esc(p.images[0])}" alt="">` : '<span class="ph"></span>';
+    b.innerHTML = `${img}<span class="t"><div class="n">${esc(p.name)}</div><div class="s">${gel(p.price)}${p.old_price ? ' · <s>' + gel(p.old_price) + '</s>' : ''} · ${esc(CATS[p.category] || p.category)}</div>
+      <div>${p.available === false ? '<span class="tag">არ არის მარაგში</span>' : ''}${p.featured ? '<span class="tag">ჰიტი</span>' : ''}${p.order != null ? '<span class="tag">#' + p.order + '</span>' : ''}</div></span>`;
+    b.onclick = () => openEdit(p); $('list').append(b);
+  });
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function openEdit(p) {
+  cur = p; note('');
+  $('e-title').textContent = p ? 'რედაქტირება' : 'ახალი პროდუქტი';
+  $('e-name').value = p?.name || ''; $('e-price').value = p?.price ?? ''; $('e-old').value = p?.old_price ?? '';
+  $('e-cat').value = p?.category || $('fcat').value || 'red-roses'; $('e-order').value = p?.order ?? '';
+  $('e-desc').value = p?.description || ''; $('e-av').checked = p ? p.available !== false : true; $('e-ft').checked = !!p?.featured;
+  photos = (p?.images || []).map(src => ({ src, keep: src }));
+  $('del').hidden = !p; $('e-err').hidden = true; renderPhotos(); show('edit');
+}
+function renderPhotos() {
+  const box = $('photos'); box.innerHTML = '';
+  photos.forEach((ph, i) => {
+    const d = document.createElement('div'); d.className = 'ph-i';
+    d.innerHTML = `<img src="${esc(ph.src)}" alt="">${i ? '<button type="button" class="l" aria-label="მთავარ ფოტოდ დაყენება">←</button>' : '<span class="main">მთავარი</span>'}<button type="button" class="x" aria-label="წაშლა">×</button>`;
+    d.querySelector('.x').onclick = () => { photos.splice(i, 1); renderPhotos(); };
+    const l = d.querySelector('.l'); if (l) l.onclick = () => { photos.unshift(photos.splice(i, 1)[0]); renderPhotos(); };
+    box.append(d);
+  });
+  if (photos.length < 4) { const a = document.createElement('label'); a.className = 'add'; a.htmlFor = 'file'; a.textContent = '+'; box.append(a); }
+}
+// client-side resize: longest side max 1200px, JPEG ~0.82
+async function compress(file) {
+  const bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+  const max = 1200, k = Math.min(1, max / Math.max(bmp.naturalWidth, bmp.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.naturalWidth * k); c.height = Math.round(bmp.naturalHeight * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(bmp.src);
+  let q = 0.82, url = c.toDataURL('image/jpeg', q);
+  while (url.length > 700000 && q > 0.5) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
+  return url;
+}
+$('file').onchange = async e => {
+  const files = [...e.target.files].slice(0, 4 - photos.length); e.target.value = '';
+  for (const f of files) { try { const url = await compress(f); photos.push({ src: url, dataUrl: url }); } catch { alert('ფოტოს წაკითხვა ვერ მოხერხდა: ' + f.name); } }
+  renderPhotos();
+};
+const numOrNull = v => { v = String(v).trim().replace(',', '.'); return v === '' ? null : Number(v); };
+$('f-edit').onsubmit = async e => {
+  e.preventDefault();
+  const data = { name: $('e-name').value.trim(), price: numOrNull($('e-price').value), old_price: numOrNull($('e-old').value), order: numOrNull($('e-order').value),
+    category: $('e-cat').value, description: $('e-desc').value.trim(), available: $('e-av').checked, featured: $('e-ft').checked, example: !!cur?.example };
+  const bad = [];
+  if (!data.name) bad.push('სახელი'); if (data.price == null || !(data.price >= 0)) bad.push('ფასი');
+  if (data.old_price != null && !(data.old_price >= 0)) bad.push('ძველი ფასი'); if (data.order != null && !(data.order >= 0)) bad.push('რიგი');
+  if (!data.description) bad.push('აღწერა');
+  if (bad.length) { $('e-err').textContent = 'შეავსე სწორად: ' + bad.join(', '); $('e-err').hidden = false; return scrollTo(0, 0); }
+  const btn = $('save'); btn.disabled = true; btn.textContent = 'ინახება…';
+  try {
+    await api('save', { id: cur?.id || null, data, images: photos.map(p => p.keep || { dataUrl: p.dataUrl }) });
+    await loadList(); note('ცვლილება შენახულია. საიტი 1–2 წუთში განახლდება.');
+  } catch (err) {
+    if (err.message !== 'auth') { $('e-err').textContent = 'შენახვა ვერ მოხერხდა: ' + (err.j?.message || err.message); $('e-err').hidden = false; scrollTo(0, 0); }
+  } finally { btn.disabled = false; btn.textContent = 'შენახვა'; }
+};
+$('del').onclick = async () => {
+  if (!cur || !confirm(`ნამდვილად გინდა „${cur.name}“-ის წაშლა?`)) return;
+  try { await api('delete', { id: cur.id }); await loadList(); note('პროდუქტი წაიშალა. საიტი 1–2 წუთში განახლდება.'); }
+  catch (err) { if (err.message !== 'auth') { $('e-err').textContent = 'წაშლა ვერ მოხერხდა: ' + (err.j?.message || err.message); $('e-err').hidden = false; } }
+};
+$('f-login').onsubmit = async e => {
+  e.preventDefault(); const er = $('login-err'); er.hidden = true;
+  try { await api('login', { password: $('pw').value }); $('pw').value = ''; await loadList(); }
+  catch (err) { er.textContent = err.status === 429 ? 'ძალიან ბევრი მცდელობა. სცადე 15 წუთში.' : 'პაროლი არასწორია.'; er.hidden = false; }
+};
+$('logout').onclick = async () => { await api('logout', {}).catch(() => {}); show('login'); };
+$('back').onclick = () => { show('list'); };
+$('new').onclick = () => openEdit(null);
+$('q').oninput = $('fcat').onchange = renderList;
+init();
+</script>
+</body>
+</html>
