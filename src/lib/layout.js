@@ -1,7 +1,7 @@
 import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } from './util.js';
 import { isNew } from './data.js';
 
-export const ASSET_V = '3';
+export const ASSET_V = '4';
 
 export const icon = {
   heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -79,7 +79,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:locale" content="ka_GE">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
-<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('mf_theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(!/(^|\\.)monoflowers\\.ge$/.test(location.hostname)){var f;try{f=new URLSearchParams(location.search).get('font');if(f)localStorage.setItem('mf_font',f);f=localStorage.getItem('mf_font')}catch(e){}if(f&&f!=='firago')d.setAttribute('data-font',f)}})();</script>
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('mf_theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);})();</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/logo-square.jpg">
 <link rel="preload" href="/assets/fonts/firago-400.woff2" as="font" type="font/woff2" crossorigin>

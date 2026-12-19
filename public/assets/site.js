@@ -366,21 +366,4 @@
   } catch {}
   paintTheme();
 
-  // ---------- font preview (test address only) ----------
-  if (!/(^|\.)monoflowers\.ge$/.test(location.hostname)) {
-    const FONTS = [['firago', 'FiraGO'], ['google', 'Google Sans'], ['serif', 'Noto Serif'], ['noto', 'ახლანდელი']];
-    const cur = root.getAttribute('data-font') || 'firago';
-    const bar = document.createElement('div');
-    bar.className = 'fontbar';
-    bar.innerHTML = '<span>ფონტი:</span>' + FONTS.map(([k, t]) => `<button type="button" data-font-pick="${k}" aria-pressed="${k === cur}">${t}</button>`).join('');
-    document.body.prepend(bar);
-    bar.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-font-pick]');
-      if (!b) return;
-      const k = b.dataset.fontPick;
-      if (k === 'firago') root.removeAttribute('data-font'); else root.setAttribute('data-font', k);
-      try { localStorage.setItem('mf_font', k); } catch {}
-      $$('[data-font-pick]', bar).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    });
-  }
 })();
