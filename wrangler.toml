@@ -1,0 +1,18 @@
+# Local development only (wrangler pages dev). Production settings live in the Cloudflare Pages project "monoflowers-cf".
+name = "monoflowers-cf"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "monoflowers"
+database_id = "2abf5432-563a-4f2d-852a-50af0233252c"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "monoflowers-images"
+
+[[kv_namespaces]]
+binding = "ADMIN_KV"
+id = "dda25eff3008412794f09da3a6632a79"

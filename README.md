@@ -1,16 +1,24 @@
-# monoflowers.ge — ყვავილების მაღაზიის კატალოგი
+# monoflowers.ge
 
-სტატიკური საიტი Astro 5-ზე. ჰოსტინგი: Cloudflare Pages (build: `npm run build`, output: `dist`).
+ყვავილების მაღაზიის საიტი და მართვის პანელი. Cloudflare Pages (პროექტი `monoflowers-cf`), "advanced mode": ერთი worker (`src/worker.js` → `dist/_worker.js`) და სტატიკური ფაილები (`public/`).
 
-## ადმინ პანელი
-გახსენი https://app.pagescms.org, შედი GitHub-ით და აირჩიე `monoflowers`.
-- **პროდუქცია** — დაამატე ან შეცვალე პროდუქტები (ფასი, ფოტოები, კატეგორია, მარაგი).
-- **საიტის პარამეტრები** — ტელეფონი, WhatsApp, Instagram, მისამართი, სამუშაო საათები.
+## სტრუქტურა
+- `src/worker.js` — მარშრუტები, `/img/*` ფოტოები R2-დან.
+- `src/pages.js`, `src/lib/*` — საჯარო გვერდები (კატალოგი, პროდუქტი, კალათა, რჩეულები, ბლოგი, ჩვენ შესახებ, კონტაქტი, sitemap).
+- `src/admin.js` — `/admin/` პანელი და `/admin/api/*` (პროდუქცია, ბლოგი, პარამეტრები, ფოტოს ატვირთვა, ფოტოების საცავი).
+- `public/assets/` — CSS და ბრაუზერის JS (`site.js`, `admin.js`, `photos.js`).
 
-ფოტოები ინახება `public/images`-ში. ნიმუშის პროდუქტები (`example-*.md`) ნამდვილით უნდა ჩაანაცვლო ან წაშალო.
+## Cloudflare bindings
+- `DB` — D1 `monoflowers` (ცხრილები: products, posts, settings, photo_inbox)
+- `IMAGES` — R2 `monoflowers-images` (`products/…` საჯაროა `/img/products/…`-ით, `inbox/…` მხოლოდ ადმინისთვის)
+- `ADMIN_KV` — KV, შესვლის მცდელობების ლიმიტი
+- საიდუმლოები: `ADMIN_PASSWORD`, `SESSION_SECRET`
 
-## ლოკალურად გაშვება
+`/ml/*` (TinyCLIP მოდელი ყვავილის შესამოწმებლად ფოტოების საცავში) Cloudflare-ზე უკვე ატვირთული ფაილებია და ყოველ deploy-ს ჰეშით ემატება; რეპოში არ ინახება.
+
+## ლოკალურად
 ```
 npm install
+cp .dev.vars.example .dev.vars
 npm run dev
 ```

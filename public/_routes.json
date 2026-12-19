@@ -1,0 +1,1 @@
+{ "version": 1, "include": ["/*"], "exclude": ["/assets/*", "/ml/*", "/favicon.svg", "/logo.png", "/logo-light.png", "/logo-square.jpg", "/robots.txt"] }

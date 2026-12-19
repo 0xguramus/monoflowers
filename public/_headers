@@ -1,6 +1,8 @@
-/admin/*
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
-/api/admin/*
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
+/assets/*
+  Cache-Control: public, max-age=86400
+  X-Content-Type-Options: nosniff
+/ml/*
+  Cache-Control: public, max-age=2592000
+  X-Robots-Tag: noindex
+/logo*
+  Cache-Control: public, max-age=604800

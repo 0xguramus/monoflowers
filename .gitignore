@@ -1,5 +1,4 @@
-node_modules/
-dist/
-screenshots/
-*.zip
-.astro/
+node_modules
+dist
+.dev.vars
+.wrangler

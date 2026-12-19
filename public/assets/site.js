@@ -1,0 +1,338 @@
+(() => {
+  const MF = window.MF || { wa: '995592119101', fee: 0, extras: [] };
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const gel = (n) => `${String(Math.round(n * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009')} ₾`;
+  const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  // ---------- cart + favorites ----------
+  const CART = 'mf_cart_v2';
+  const FAVS = 'mf_favs_v2';
+  let cart = load(CART, []).filter((i) => i && i.slug && i.qty > 0);
+  let favs = new Set(load(FAVS, []));
+  const cartCount = () => cart.reduce((a, i) => a + i.qty, 0);
+  const cartSum = () => cart.reduce((a, i) => a + i.qty * i.price, 0);
+  const saveCart = () => { save(CART, cart); paint(); };
+
+  function addToCart(item, qty = 1) {
+    const ex = cart.find((i) => i.slug === item.slug);
+    if (ex) ex.qty = Math.min(99, ex.qty + qty);
+    else cart.push({ ...item, qty });
+    saveCart();
+  }
+
+  function paint() {
+    const n = cartCount();
+    $$('[data-cart-count]').forEach((el) => { el.textContent = n; el.hidden = !n; });
+    $$('[data-fav-count]').forEach((el) => { el.textContent = favs.size; el.hidden = !favs.size; });
+    const bar = $('[data-cartbar]');
+    const onCart = location.pathname.startsWith('/cart');
+    if (bar) {
+      bar.hidden = !n || onCart;
+      document.body.classList.toggle('has-cartbar', !!n && !onCart);
+      $('[data-cart-count2]', bar).textContent = n;
+      $('[data-cart-sum]', bar).textContent = gel(cartSum());
+    }
+    $$('[data-fav]').forEach((b) => {
+      const on = favs.has(b.dataset.fav);
+      b.setAttribute('aria-pressed', on);
+      b.setAttribute('aria-label', on ? 'რჩეულებიდან ამოღება' : 'რჩეულებში დამატება');
+    });
+  }
+
+  let toastT;
+  function toast(msg) {
+    const t = $('[data-toast]');
+    if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => (t.hidden = true), 2200);
+  }
+
+  document.addEventListener('click', async (e) => {
+    const add = e.target.closest('[data-add]');
+    if (add) {
+      const d = add.dataset;
+      const qty = add.hasAttribute('data-with-qty') ? Number($('[data-qty-val]')?.textContent) || 1 : 1;
+      addToCart({ slug: d.add, name: d.name, price: Number(d.price), img: d.img }, qty);
+      add.classList.add('is-added');
+      setTimeout(() => add.classList.remove('is-added'), 900);
+      toast(`„${d.name}“ კალათაშია`);
+      return;
+    }
+    const fav = e.target.closest('[data-fav]');
+    if (fav) {
+      const s = fav.dataset.fav;
+      favs.has(s) ? favs.delete(s) : favs.add(s);
+      save(FAVS, [...favs]);
+      paint();
+      toast(favs.has(s) ? 'დაემატა რჩეულებში' : 'ამოიშალა რჩეულებიდან');
+      if (location.pathname.startsWith('/favorites')) renderFavs();
+      return;
+    }
+    const q = e.target.closest('[data-qty]');
+    if (q) {
+      const out = $('[data-qty-val]');
+      out.textContent = Math.max(1, Math.min(99, Number(out.textContent) + Number(q.dataset.qty)));
+      return;
+    }
+    const sh = e.target.closest('[data-share]');
+    if (sh) {
+      const data = { title: sh.dataset.title, url: location.href };
+      if (navigator.share) { try { await navigator.share(data); } catch {} }
+      else { try { await navigator.clipboard.writeText(location.href); toast('ბმული დაკოპირდა'); } catch {} }
+    }
+    const menu = $('details.menu[open]');
+    if (menu && !e.target.closest('details.menu')) menu.open = false;
+  });
+
+  // ---------- catalog filters ----------
+  const grid = $('[data-grid]');
+  if (grid) {
+    const cards = $$('.card', grid);
+    const orig = cards.slice();
+    const state = { q: '', avail: false, sale: false, u100: false, sort: '' };
+    const apply = () => {
+      const q = state.q.trim().toLowerCase();
+      let shown = 0;
+      let list = orig.slice();
+      if (state.sort === 'cheap') list.sort((a, b) => a.dataset.price - b.dataset.price);
+      if (state.sort === 'exp') list.sort((a, b) => b.dataset.price - a.dataset.price);
+      if (state.sort === 'new') list.sort((a, b) => (b.dataset.created || '').localeCompare(a.dataset.created || ''));
+      if (state.sort) list.sort((a, b) => b.dataset.avail - a.dataset.avail);
+      list.forEach((c) => grid.appendChild(c));
+      for (const c of list) {
+        const ok =
+          (!q || c.dataset.name.includes(q)) &&
+          (!state.avail || c.dataset.avail === '1') &&
+          (!state.sale || !!c.querySelector('.badge:not(.badge-new):not(.badge-out)')) &&
+          (!state.u100 || Number(c.dataset.price) <= 100);
+        c.hidden = !ok;
+        if (ok) shown++;
+      }
+      $('[data-shown]').textContent = shown;
+      $('[data-empty]').hidden = shown > 0;
+    };
+    $('[data-search]')?.addEventListener('input', (e) => { state.q = e.target.value; apply(); });
+    $$('[data-filter]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = b.dataset.filter;
+        state[k] = !state[k];
+        b.setAttribute('aria-pressed', state[k]);
+        apply();
+      }),
+    );
+    $('[data-sort]')?.addEventListener('change', (e) => { state.sort = e.target.value; apply(); });
+  }
+
+  // ---------- product gallery dots ----------
+  const gal = $('[data-gallery]');
+  const dots = $$('.dots span');
+  if (gal && dots.length) {
+    gal.addEventListener('scroll', () => {
+      const i = Math.round(gal.scrollLeft / gal.clientWidth);
+      dots.forEach((d, j) => d.classList.toggle('on', j === i));
+    }, { passive: true });
+  }
+
+  // ---------- product list (for favorites + cart refresh) ----------
+  let productsP;
+  const products = () => (productsP ||= fetch('/api/products.json').then((r) => r.json()).catch(() => []));
+  const plus = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const minus = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  const heart = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+  async function renderFavs() {
+    const g = $('[data-fav-grid]');
+    if (!g) return;
+    const list = (await products()).filter((p) => favs.has(p.slug));
+    $('[data-fav-empty]').hidden = list.length > 0;
+    g.innerHTML = list
+      .map((p) => {
+        const off = p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
+        return `<article class="card${p.available ? '' : ' is-out'}"><div class="card-media">
+      <a href="/products/${escH(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${escH(p.img)}" alt="" loading="lazy"></a>
+      ${!p.available ? '<span class="badge badge-out">ამოწურულია</span>' : off ? `<span class="badge">-${off}%</span>` : ''}
+      <button class="icon-btn fav-btn" type="button" data-fav="${escH(p.slug)}" aria-pressed="true" aria-label="რჩეულებიდან ამოღება">${heart}</button>
+      ${p.available ? `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="კალათაში დამატება: ${escH(p.name)}">${plus}</button>` : ''}
+    </div><div class="card-body"><p class="price"><b>${gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p><h3 class="card-title"><a href="/products/${escH(p.slug)}/">${escH(p.name)}</a></h3></div></article>`;
+      })
+      .join('');
+    paint();
+  }
+  renderFavs();
+
+  // ---------- cart page ----------
+  const form = $('[data-order]');
+  if (form) {
+    const FORM = 'mf_form_v2';
+    const tbilisiNow = () => {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+      return { date: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
+    };
+    const SLOTS = [[12, 14], [14, 16], [16, 18], [18, 20], [20, 22], [22, 23]];
+    const slotsFor = (date) => {
+      const now = tbilisiNow();
+      return SLOTS.filter(([, end]) => date !== now.date || end * 60 - 60 >= now.min).map(([a, b]) => `${a}:00–${b}:00`);
+    };
+    const addDay = (d) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+    const dateIn = form.elements.date;
+    const now = tbilisiNow();
+    dateIn.min = now.date;
+    dateIn.value = slotsFor(now.date).length ? now.date : addDay(now.date);
+    const fillSlots = () => {
+      const sel = form.elements.time;
+      const keep = sel.value;
+      const list = slotsFor(dateIn.value);
+      sel.innerHTML = `<option value="">${list.length ? 'აირჩიე დრო' : 'ამ დღეს თავისუფალი დრო აღარ არის'}</option>` + list.map((s) => `<option${s === keep ? ' selected' : ''}>${s}</option>`).join('');
+    };
+    dateIn.addEventListener('change', fillSlots);
+    fillSlots();
+
+    const saved = load(FORM, {});
+    for (const k of ['name', 'phone', 'address', 'recipient']) if (saved[k]) form.elements[k].value = saved[k];
+    if (saved.mode === 'pickup') form.elements.mode.value = 'pickup';
+
+    const isPickup = () => form.elements.mode.value === 'pickup';
+    const fee = () => (isPickup() ? 0 : MF.fee);
+    const extras = () => $$('input[name=extra]:checked', form).map((c) => MF.extras[Number(c.value)]).filter(Boolean);
+    const valid = () => cart.filter((i) => !i.out);
+
+    function renderCart() {
+      const has = cart.length > 0;
+      $('[data-cart-empty]').hidden = has || !$('[data-cart-done]').hidden;
+      $('[data-cart-full]').hidden = !has || !$('[data-cart-done]').hidden;
+      $('[data-cart-list]').innerHTML = cart
+        .map(
+          (i, n) => `<li class="cart-item">
+        <img src="${escH(i.img)}" alt="" width="64" height="80">
+        <div class="ci-main">
+          <a class="ci-name" href="/products/${escH(i.slug)}/">${escH(i.name)}</a>
+          <span class="ci-price">${gel(i.price)}</span>
+          ${i.out ? '<div class="ci-warn">ამოწურულია, შეკვეთაში არ ჩაიწერება</div>' : ''}
+          <div class="ci-ctrl"><div class="qty" role="group" aria-label="რაოდენობა"><button type="button" data-ci="${n}" data-d="-1" aria-label="შემცირება">${minus}</button><output>${i.qty}</output><button type="button" data-ci="${n}" data-d="1" aria-label="გაზრდა">${plus}</button></div>
+          <button type="button" class="ci-del" data-ci-del="${n}">წაშლა</button></div>
+        </div>
+        <b class="ci-total">${gel(i.price * i.qty)}</b>
+      </li>`,
+        )
+        .join('');
+      const items = valid();
+      const sub = items.reduce((a, i) => a + i.price * i.qty, 0);
+      const ex = extras();
+      const exSum = ex.reduce((a, x) => a + Number(x.price || 0), 0);
+      const total = sub + exSum + fee();
+      $('[data-summary]').innerHTML =
+        items.map((i) => `<div class="sum-row"><span>${escH(i.name)} × ${i.qty}</span><span>${gel(i.price * i.qty)}</span></div>`).join('') +
+        ex.map((x) => `<div class="sum-row"><span>${escH(x.name)}</span><span>${gel(x.price)}</span></div>`).join('') +
+        `<div class="sum-row"><span>${isPickup() ? 'გატანა მაღაზიიდან' : 'მიტანის საფასური'}</span><span>${gel(fee())}</span></div>` +
+        `<div class="sum-row sum-total"><span>სულ</span><span>${gel(total)}</span></div>`;
+      $('[data-addr]').hidden = isPickup();
+      $('[data-recipient]').hidden = isPickup();
+      $('[data-pickup]').hidden = !isPickup();
+      paint();
+    }
+
+    $('[data-cart-list]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ci]');
+      if (b) {
+        const i = cart[Number(b.dataset.ci)];
+        i.qty = Math.max(1, Math.min(99, i.qty + Number(b.dataset.d)));
+        save(CART, cart);
+        renderCart();
+      }
+      const d = e.target.closest('[data-ci-del]');
+      if (d) {
+        cart.splice(Number(d.dataset.ciDel), 1);
+        save(CART, cart);
+        renderCart();
+      }
+    });
+    form.addEventListener('change', () => {
+      save(FORM, { name: form.elements.name.value, phone: form.elements.phone.value, address: form.elements.address.value, recipient: form.elements.recipient.value, mode: form.elements.mode.value });
+      renderCart();
+    });
+    $('[data-clear]').addEventListener('click', () => {
+      if (!confirm('კალათა გასუფთავდეს?')) return;
+      cart = [];
+      saveCart();
+      renderCart();
+    });
+
+    // refresh prices and stock from the server
+    products().then((list) => {
+      if (!list.length) return;
+      const by = Object.fromEntries(list.map((p) => [p.slug, p]));
+      cart = cart.filter((i) => by[i.slug]).map((i) => ({ ...i, name: by[i.slug].name, price: by[i.slug].price, img: by[i.slug].img, out: !by[i.slug].available }));
+      save(CART, cart);
+      renderCart();
+    });
+
+    const setErr = (msg, field) => {
+      const er = $('[data-error]');
+      er.textContent = msg;
+      er.hidden = !msg;
+      $$('.field.invalid', form).forEach((f) => f.classList.remove('invalid'));
+      if (field) { field.closest('.field')?.classList.add('invalid'); field.focus(); }
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = form.elements;
+      const items = valid();
+      if (!items.length) return setErr('კალათაში შესაკვეთი თაიგული არ არის.');
+      const phone = f.phone.value.replace(/[^\d+]/g, '');
+      if (phone.replace(/\D/g, '').length < 9) return setErr('მიუთითე ტელეფონის ნომერი.', f.phone);
+      if (!isPickup() && f.address.value.trim().length < 4) return setErr('მიუთითე მიტანის მისამართი.', f.address);
+      if (!f.date.value) return setErr('აირჩიე თარიღი.', f.date);
+      if (!f.time.value) return setErr('აირჩიე დრო.', f.time);
+      setErr('');
+      const ex = extras();
+      const total = items.reduce((a, i) => a + i.price * i.qty, 0) + ex.reduce((a, x) => a + Number(x.price || 0), 0) + fee();
+      const lines = [
+        'გამარჯობა! მინდა შეკვეთა monoflowers.ge-დან:',
+        ...items.map((i) => `• ${i.name} × ${i.qty} — ${gel(i.price * i.qty)}`),
+        ...ex.map((x) => `• ${x.name} — ${gel(x.price)}`),
+        isPickup() ? '• გატანა მაღაზიიდან' : `• მიტანა — ${gel(fee())}`,
+        `სულ: ${gel(total)}`,
+        '',
+        f.name.value.trim() ? `სახელი: ${f.name.value.trim()}` : null,
+        `ტელეფონი: ${f.phone.value.trim()}`,
+        isPickup() ? 'მივალ მაღაზიაში' : `მისამართი: ${f.address.value.trim()}`,
+        !isPickup() && f.recipient.value.trim() ? `მიმღების ტელეფონი: ${f.recipient.value.trim()}` : null,
+        `თარიღი და დრო: ${f.date.value}, ${f.time.value}`,
+        f.card.value.trim() ? `ბარათის ტექსტი: ${f.card.value.trim()}` : null,
+        f.note.value.trim() ? `შენიშვნა: ${f.note.value.trim()}` : null,
+      ].filter((x) => x !== null);
+      const url = `https://wa.me/${MF.wa}?text=${encodeURIComponent(lines.join('\n'))}`;
+      sessionStorage.setItem('mf_last_wa', url);
+      showDone(url);
+      location.href = url;
+    });
+
+    function showDone(url) {
+      $('[data-cart-done]').hidden = false;
+      $('[data-cart-full]').hidden = true;
+      $('[data-cart-empty]').hidden = true;
+      $('[data-reopen]').href = url;
+      window.scrollTo(0, 0);
+    }
+    $('[data-finish]').addEventListener('click', () => {
+      cart = [];
+      saveCart();
+      sessionStorage.removeItem('mf_last_wa');
+      $('[data-cart-done]').hidden = true;
+      renderCart();
+    });
+    const last = sessionStorage.getItem('mf_last_wa');
+    if (last && cart.length) showDone(last);
+    renderCart();
+  }
+
+  window.addEventListener('pageshow', paint);
+  window.addEventListener('storage', () => { cart = load(CART, []); favs = new Set(load(FAVS, [])); paint(); });
+  paint();
+})();

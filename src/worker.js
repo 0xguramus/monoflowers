@@ -1,0 +1,72 @@
+import { getSettings } from './lib/data.js';
+import { homePage, catalogPage, productPage, cartPage, favoritesPage, blogPage, postPage, aboutPage, contactPage, notFoundPage, sitemap, productsJson } from './pages.js';
+import { adminApi, adminPage, photosPage } from './admin.js';
+
+async function serveImage(req, env, key) {
+  if (!/^products\/[\w.-]+$/.test(key)) return new Response('Not found', { status: 404 });
+  const etag = req.headers.get('if-none-match');
+  const obj = await env.IMAGES.get(key, etag ? { onlyIf: { etagDoesNotMatch: etag.replace(/^W\/|"/g, '') } } : undefined);
+  if (!obj) return new Response('Not found', { status: 404 });
+  const headers = new Headers({
+    'content-type': obj.httpMetadata?.contentType || 'image/jpeg',
+    'cache-control': 'public, max-age=2592000',
+    etag: obj.httpEtag,
+  });
+  if (!('body' in obj) || !obj.body) return new Response(null, { status: 304, headers });
+  return new Response(obj.body, { headers });
+}
+
+async function handle(req, env, ctx) {
+  const url = new URL(req.url);
+  let path = url.pathname;
+
+  if (url.hostname === 'www.monoflowers.ge') return Response.redirect('https://monoflowers.ge' + path + url.search, 301);
+
+  // admin
+  if (path === '/admin' || path === '/admin/') return adminPage();
+  if (path === '/admin/photos' || path === '/admin/photos/') return photosPage();
+  if (path.startsWith('/admin/api/')) {
+    try {
+      return await adminApi(req, env, path.slice('/admin/api/'.length));
+    } catch (e) {
+      return new Response(JSON.stringify({ error: 'სერვერის შეცდომა' }), { status: 500, headers: { 'content-type': 'application/json' } });
+    }
+  }
+
+  if (path.startsWith('/img/')) return serveImage(req, env, decodeURIComponent(path.slice(5)));
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+
+  if (path === '/sitemap.xml') return sitemap(env);
+  if (path === '/api/products.json') return productsJson(env);
+
+  // static files (assets, logos, ml model) are served by Pages before reaching here; fall back just in case
+  if (/\.[a-z0-9]{2,5}$/i.test(path)) return env.ASSETS.fetch(req);
+
+  if (!path.endsWith('/')) return Response.redirect(url.origin + path + '/' + url.search, 301);
+
+  const s = await getSettings(env);
+  let res = null;
+  let m;
+  if (path === '/') res = await homePage(env, s);
+  else if (path === '/catalog/') res = await catalogPage(env, s, '');
+  else if ((m = path.match(/^\/catalog\/([\w-]+)\/$/))) res = await catalogPage(env, s, m[1]);
+  else if ((m = path.match(/^\/products\/([\w-]+)\/$/))) res = await productPage(env, s, m[1]);
+  else if (path === '/cart/') res = cartPage(s);
+  else if (path === '/favorites/') res = favoritesPage(s);
+  else if (path === '/blog/') res = await blogPage(env, s);
+  else if ((m = path.match(/^\/blog\/([\w-]+)\/$/))) res = await postPage(env, s, m[1]);
+  else if (path === '/about/') res = aboutPage(s);
+  else if (path === '/contact/') res = contactPage(s);
+  return res || notFoundPage(s);
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    try {
+      return await handle(req, env, ctx);
+    } catch (e) {
+      console.error(e);
+      return new Response('<!doctype html><meta charset="utf-8"><title>შეცდომა</title><p style="font-family:sans-serif;padding:24px">საიტზე დროებითი შეცდომაა. სცადე ცოტა ხანში ან მოგვწერე WhatsApp-ზე: <a href="https://wa.me/995592119101">+995 592 11 91 01</a></p>', { status: 500, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    }
+  },
+};
