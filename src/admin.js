@@ -17,15 +17,17 @@ function safeEq(a, b) {
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
-export const adminEnabled = (env) => !!(env.ADMIN_PASSWORD && env.SESSION_SECRET && String(env.SESSION_SECRET).length >= 16);
+export const adminEnabled = (env) => !!env.ADMIN_PASSWORD;
+// Sessions are signed with SESSION_SECRET; without it, with a key derived from the password (changing the password signs everyone out).
+const key = (env) => (env.SESSION_SECRET && String(env.SESSION_SECRET).length >= 16 ? env.SESSION_SECRET : 'mf-session:' + env.ADMIN_PASSWORD);
 
 async function checkPassword(env, pw) {
-  const [a, b] = await Promise.all([hmac(env.SESSION_SECRET, 'pw:' + pw), hmac(env.SESSION_SECRET, 'pw:' + env.ADMIN_PASSWORD)]);
+  const [a, b] = await Promise.all([hmac(key(env), 'pw:' + pw), hmac(key(env), 'pw:' + env.ADMIN_PASSWORD)]);
   return safeEq(a, b);
 }
 async function makeCookie(env) {
   const exp = Math.floor(Date.now() / 1000) + MAX_AGE;
-  return `${COOKIE}=${exp}.${await hmac(env.SESSION_SECRET, 'session:' + exp)}; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${MAX_AGE}`;
+  return `${COOKIE}=${exp}.${await hmac(key(env), 'session:' + exp)}; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${MAX_AGE}`;
 }
 const clearCookie = () => `${COOKIE}=; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
 export async function isAuthed(req, env) {
@@ -34,7 +36,7 @@ export async function isAuthed(req, env) {
   if (!m) return false;
   const [exp, sig] = m[1].split('.');
   if (!exp || !sig || +exp < Date.now() / 1000) return false;
-  return safeEq(sig, await hmac(env.SESSION_SECRET, 'session:' + exp));
+  return safeEq(sig, await hmac(key(env), 'session:' + exp));
 }
 
 // login rate limit: 5 failures per 15 minutes per IP (KV ADMIN_KV)
@@ -61,9 +63,9 @@ const shell = (title, script) => `<!doctype html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/admin.css?v=1"></head>
+<link rel="stylesheet" href="/assets/admin.css?v=2"></head>
 <body><div id="app"><p class="loading">იტვირთება…</p></div>
-<script type="module" src="/assets/${script}?v=1"></script></body></html>`;
+<script type="module" src="/assets/${script}?v=2"></script></body></html>`;
 
 const pageHeaders = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin' };
 export const adminPage = () => new Response(shell('მართვის პანელი', 'admin.js'), { headers: pageHeaders });
