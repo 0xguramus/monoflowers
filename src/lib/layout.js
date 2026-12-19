@@ -1,7 +1,7 @@
 import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } from './util.js';
 import { isNew } from './data.js';
 
-export const ASSET_V = '2';
+export const ASSET_V = '3';
 
 export const icon = {
   heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -16,6 +16,8 @@ export const icon = {
   truck: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
   clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
   pin: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
+  moon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" class="i-moon"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+  sun: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
@@ -77,11 +79,10 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:locale" content="ka_GE">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('mf_theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(!/(^|\\.)monoflowers\\.ge$/.test(location.hostname)){var f;try{f=new URLSearchParams(location.search).get('font');if(f)localStorage.setItem('mf_font',f);f=localStorage.getItem('mf_font')}catch(e){}if(f&&f!=='firago')d.setAttribute('data-font',f)}})();</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/logo-square.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap">
+<link rel="preload" href="/assets/fonts/firago-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=${ASSET_V}">
 ${ld}
 </head>
@@ -92,13 +93,14 @@ ${ld}
   <div class="wrap header-in">
     <details class="menu">
       <summary class="icon-btn" aria-label="მენიუ">${icon.menu}</summary>
-      <nav class="menu-sheet" aria-label="მენიუ">${nav}<a href="/favorites/">რჩეულები</a><a href="/cart/">კალათა</a></nav>
+      <nav class="menu-sheet" aria-label="მენიუ">${nav}<a href="/favorites/">რჩეულები</a><a href="/cart/">კალათა</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>მუქი რეჟიმი</span></button></nav>
     </details>
-    <a href="/" class="logo"><img src="/logo.png" alt="${esc(s.name)}" width="168" height="20"></a>
+    <a href="/" class="logo"><img class="logo-d" src="/logo.png" alt="${esc(s.name)}" width="168" height="20"><img class="logo-l" src="/logo-light.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy"></a>
     <nav class="desk-nav" aria-label="მთავარი">${nav}</nav>
     <div class="header-actions">
       <a href="/favorites/" class="icon-btn" aria-label="რჩეულები">${icon.heart}<span class="count" data-fav-count hidden></span></a>
       <a href="${esc(waHref(s))}" class="icon-btn hide-sm" aria-label="WhatsApp" rel="noopener">${icon.wa}</a>
+      <button type="button" class="icon-btn hide-sm" data-theme-toggle aria-label="მუქი რეჟიმი">${icon.moon}${icon.sun}</button>
       <a href="/cart/" class="icon-btn" aria-label="კალათა">${icon.bag}<span class="count" data-cart-count hidden></span></a>
     </div>
   </div>
@@ -109,7 +111,7 @@ ${body}
 <footer class="site-footer">
   <div class="wrap footer-in">
     <div>
-      <img src="/logo.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy">
+      <img class="logo-d" src="/logo.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy"><img class="logo-l" src="/logo-light.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy">
       <p>${esc(s.tagline)}.</p>
       <p>${icon.pin} ${esc(s.address)}</p>
     </div>
