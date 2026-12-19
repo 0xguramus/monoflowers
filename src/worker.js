@@ -16,6 +16,23 @@ async function serveImage(req, env, key) {
   return new Response(obj.body, { headers });
 }
 
+// The flower-check model files (/ml/*) are large and live in an earlier deployment; serve them from there with edge caching.
+const ML_ORIGIN = 'https://1da52e7f.monoflowers-cf.pages.dev';
+async function serveModel(req, env, ctx, path) {
+  if (!/^\/ml\/[\w./-]+$/.test(path) || path.includes('..')) return new Response('Not found', { status: 404 });
+  const local = await env.ASSETS.fetch(req);
+  if (local.ok) return local;
+  const cache = caches.default;
+  const key = new Request(new URL(path, req.url).toString());
+  let res = await cache.match(key);
+  if (res) return res;
+  const up = await fetch((env.ML_ORIGIN || ML_ORIGIN) + path);
+  if (!up.ok) return new Response('Not found', { status: 404 });
+  res = new Response(up.body, { headers: { 'content-type': up.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'public, max-age=2592000', 'x-robots-tag': 'noindex' } });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 async function handle(req, env, ctx) {
   const url = new URL(req.url);
   let path = url.pathname;
@@ -34,6 +51,7 @@ async function handle(req, env, ctx) {
   }
 
   if (path.startsWith('/img/')) return serveImage(req, env, decodeURIComponent(path.slice(5)));
+  if (path.startsWith('/ml/')) return serveModel(req, env, ctx, path);
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
 
   if (path === '/sitemap.xml') return sitemap(env);

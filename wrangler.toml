@@ -1,6 +1,5 @@
 # Local development only (wrangler pages dev). Production settings live in the Cloudflare Pages project "monoflowers-cf".
 name = "monoflowers-cf"
-pages_build_output_dir = "dist"
 compatibility_date = "2026-05-01"
 compatibility_flags = ["nodejs_compat"]
 
