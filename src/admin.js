@@ -1,6 +1,7 @@
 // Admin: password login (ADMIN_PASSWORD), signed cookie (SESSION_SECRET), JSON API on D1 + R2.
 import { json, slugify, CATEGORIES, esc } from './lib/util.js';
 import { toProduct, getSettings, DEFAULT_SITE } from './lib/data.js';
+import { cleanOptions, cheapest } from './lib/options.js';
 import { hmac, safeEq, secretKey } from './lib/crypto.js';
 import { STATUSES, toOrder, setStatus, tbilisiDate } from './lib/orders.js';
 
@@ -51,9 +52,9 @@ const shell = (title, script) => `<!doctype html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/admin.css?v=3"></head>
+<link rel="stylesheet" href="/assets/admin.css?v=4"></head>
 <body><div id="app"><p class="loading">იტვირთება…</p></div>
-<script type="module" src="/assets/${script}?v=3"></script></body></html>`;
+<script type="module" src="/assets/${script}?v=4"></script></body></html>`;
 
 const pageHeaders = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin' };
 export const adminPage = () => new Response(shell('მართვის პანელი', 'admin.js'), { headers: pageHeaders });
@@ -67,13 +68,17 @@ const IMG_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp
 
 function cleanProduct(b, existing = {}) {
   const name = String(b.name ?? existing.name ?? '').trim();
-  const price = num(b.price ?? existing.price);
+  // an admin page opened before options existed does not send them: keep what is saved
+  const options = b.options === undefined ? existing.options || null : cleanOptions(b.options);
+  // with options, the product's own price is the cheapest one: cards, sorting and filters use it
+  const base = options ? cheapest(options) : b;
+  const price = num(base.price ?? existing.price);
   const category = String(b.category ?? existing.category ?? '');
   if (!name) throw new Error('სახელი აუცილებელია');
   if (price == null || price < 0) throw new Error('ფასი არასწორია');
   if (!CATEGORIES[category]) throw new Error('კატეგორია არასწორია');
   const images = Array.isArray(b.images) ? b.images.filter((x) => typeof x === 'string' && /^\/img\/products\/[\w.-]+$/.test(x)).slice(0, 8) : existing.images || [];
-  const old = num(b.old_price);
+  const old = num(base.old_price);
   return {
     name,
     price,
@@ -81,6 +86,7 @@ function cleanProduct(b, existing = {}) {
     sort_order: num(b.sort_order),
     category,
     images: JSON.stringify(images),
+    options: options ? JSON.stringify(options) : '',
     available: b.available === false || b.available === 0 ? 0 : 1,
     featured: b.featured ? 1 : 0,
     description: String(b.description ?? '').trim().slice(0, 600),
@@ -195,8 +201,8 @@ export async function adminApi(req, env, path) {
     let p;
     try { p = cleanProduct(b); } catch (e) { return bad(e.message); }
     const slug = await uniqueSlug(env, slugify(b.slug || b.name), 'products');
-    await env.DB.prepare('INSERT INTO products (slug,name,price,old_price,sort_order,category,images,available,featured,description,body) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)')
-      .bind(slug, p.name, p.price, p.old_price, p.sort_order, p.category, p.images, p.available, p.featured, p.description, p.body)
+    await env.DB.prepare('INSERT INTO products (slug,name,price,old_price,sort_order,category,images,available,featured,description,body,options) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)')
+      .bind(slug, p.name, p.price, p.old_price, p.sort_order, p.category, p.images, p.available, p.featured, p.description, p.body, p.options)
       .run();
     return json(toProduct(await env.DB.prepare('SELECT * FROM products WHERE slug=?1').bind(slug).first()));
   }
@@ -213,8 +219,8 @@ export async function adminApi(req, env, path) {
       const cur = toProduct(row);
       let p;
       try { p = cleanProduct(method === 'PATCH' ? { ...cur, ...b } : b, cur); } catch (e) { return bad(e.message); }
-      await env.DB.prepare("UPDATE products SET name=?2,price=?3,old_price=?4,sort_order=?5,category=?6,images=?7,available=?8,featured=?9,description=?10,body=?11,updated_at=datetime('now') WHERE slug=?1")
-        .bind(m[1], p.name, p.price, p.old_price, p.sort_order, p.category, p.images, p.available, p.featured, p.description, p.body)
+      await env.DB.prepare("UPDATE products SET name=?2,price=?3,old_price=?4,sort_order=?5,category=?6,images=?7,available=?8,featured=?9,description=?10,body=?11,options=?12,updated_at=datetime('now') WHERE slug=?1")
+        .bind(m[1], p.name, p.price, p.old_price, p.sort_order, p.category, p.images, p.available, p.featured, p.description, p.body, p.options)
         .run();
       return json(toProduct(await env.DB.prepare('SELECT * FROM products WHERE slug=?1').bind(m[1]).first()));
     }

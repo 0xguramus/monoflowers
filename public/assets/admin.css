@@ -60,6 +60,12 @@ label.f > span { font-weight: 600; color: var(--text); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .sub { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+/* options: quantity or size, each with its own price */
+.opt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+.opt label.f { margin: 0; }
+.opt .row { grid-column: 1 / -1; }
+.opt .btn-s { min-height: 44px; min-width: 44px; }
+.from { margin: -4px 0 12px; }
 /* photos */
 .stats { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }

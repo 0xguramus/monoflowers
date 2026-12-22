@@ -1,5 +1,5 @@
 (() => {
-  const { T, pre, gel, escH, addToCart, toast, api, syncFavs, products } = window.MFshop;
+  const { T, pre, gel, escH, addToCart, cartItem, toast, api, syncFavs, products } = window.MFshop;
   const lang = window.MF.lang || 'ka';
   const root = document.querySelector('[data-account]');
   const $ = (s) => root.querySelector(s);
@@ -113,8 +113,8 @@
     if (rep) {
       const o = me.orders.find((x) => String(x.no) === rep.dataset.repeat);
       const by = Object.fromEntries((await products()).filter((p) => p.available).map((p) => [p.slug, p]));
-      const ok = o.items.filter((i) => by[i.slug]);
-      ok.forEach((i) => { const p = by[i.slug]; addToCart({ slug: p.slug, name: p.name, ka: p.ka, price: p.price, img: p.img }, i.qty); });
+      const ok = o.items.map((i) => [by[i.slug] && cartItem(by[i.slug], i.opt), i.qty]).filter(([x]) => x);
+      ok.forEach(([x, qty]) => addToCart(x, qty));
       if (!ok.length) return toast(T('ეს თაიგული ახლა ამოწურულია.'));
       location.href = pre + '/cart/';
       return;

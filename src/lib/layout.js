@@ -2,7 +2,7 @@ import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } fro
 import { isNew } from './data.js';
 import { LANGS, LANG_NAMES, OG_LOCALE, clientStrings } from './i18n.js';
 
-export const ASSET_V = '9';
+export const ASSET_V = '10';
 
 export const icon = {
   heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -23,6 +23,9 @@ export const icon = {
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
+// "from 45 ₾" when the options have different prices
+export const priceText = (s, p) => (p.options?.items.some((x) => x.price !== p.price) ? s.t('{p}-დან').replace('{p}', gel(p.price)) : gel(p.price));
+
 export const img = (p) => p.images[0] || '/logo-square.jpg';
 
 export function card(s, p, { eager = false } = {}) {
@@ -41,10 +44,10 @@ export function card(s, p, { eager = false } = {}) {
     <a href="${u(`/products/${esc(p.slug)}/`)}" class="card-img" tabindex="-1" aria-hidden="true"><img src="${esc(img(p))}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="400" height="400"></a>
     ${badge}
     <button class="icon-btn fav-btn" type="button" data-fav="${esc(p.slug)}" aria-label="${t('რჩეულებში დამატება')}" aria-pressed="false">${icon.heart}</button>
-    ${p.available ? `<button class="add-btn" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" aria-label="${t('კალათაში დამატება')}: ${esc(p.name)}">${icon.plus}</button>` : ''}
+    ${!p.available ? '' : p.options ? `<a class="add-btn" href="${u(`/products/${esc(p.slug)}/`)}" aria-label="${t('აირჩიე ვარიანტი')}: ${esc(p.name)}">${icon.plus}</a>` : `<button class="add-btn" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" aria-label="${t('კალათაში დამატება')}: ${esc(p.name)}">${icon.plus}</button>`}
   </div>
   <div class="card-body">
-    <p class="price"><b>${gel(p.price)}</b>${p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s>` : ''}</p>
+    <p class="price"><b>${priceText(s, p)}</b>${p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s>` : ''}</p>
     <h3 class="card-title"><a href="${u(`/products/${esc(p.slug)}/`)}">${esc(p.name)}</a></h3>
   </div>
 </article>`;

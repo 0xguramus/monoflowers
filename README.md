@@ -6,6 +6,7 @@
 - `src/worker.js` — მარშრუტები, `/img/*` ფოტოები R2-დან.
 - `src/pages.js`, `src/lib/*` — საჯარო გვერდები (კატალოგი, პროდუქტი, კალათა, რჩეულები, ბლოგი, ჩვენ შესახებ, კონტაქტი, sitemap).
 - `src/admin.js` — `/admin/` პანელი და `/admin/api/*` (პროდუქცია, ბლოგი, პარამეტრები, ფოტოს ატვირთვა, ფოტოების საცავი).
+- `src/lib/options.js` — პროდუქტის ვარიანტები (რაოდენობა ან ზომა, თავისი ფასით), სვეტი `products.options`.
 - `public/assets/` — CSS და ბრაუზერის JS (`site.js`, `admin.js`, `photos.js`).
 
 ## Cloudflare bindings

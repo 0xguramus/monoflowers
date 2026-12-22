@@ -1,7 +1,8 @@
 import { esc, gel, discount, waHref, phoneHref, igHref, ORIGIN, CATEGORIES, fmtDate, markdown, plain, html } from './lib/util.js';
 import { listProducts, getProduct, listPosts, getPost } from './lib/data.js';
-import { layout, card, icon, img } from './lib/layout.js';
+import { layout, card, icon, img, priceText } from './lib/layout.js';
 import { localizeProduct, SIZES, COLORS } from './lib/catalog-i18n.js';
+import { OPTION_KINDS, cheapest } from './lib/options.js';
 import { LANGS } from './lib/i18n.js';
 
 const business = (s) => ({
@@ -183,22 +184,30 @@ ${outro(s)}`;
   );
 }
 
-export async function productPage(env, s, slug) {
+export async function productPage(env, s, slug, wanted) {
   const { t, u } = s;
   const raw = await getProduct(env, slug);
   if (!raw) return null;
   const p = localizeProduct(raw, s.lang);
+  const opts = p.options?.items;
+  // the option shown first: the one in the link (from the cart), otherwise the first in the shop's order
+  const o = opts ? opts.find((x) => x.id === wanted) || opts[0] : p;
   const all = (await listProducts(env, { category: p.category })).map((x) => localizeProduct(x, s.lang));
   const related = all.filter((x) => x.slug !== p.slug && x.available).slice(0, 8);
   const group = SIZES.find((g) => g.items.some(([x]) => x === p.slug));
   const sizes = group ? group.items.map(([x, label]) => [all.find((y) => y.slug === x), label]).filter(([x]) => x) : [];
-  const sizePicker =
-    sizes.length > 1
+  const priceHtml = (x) => { const d = discount(x); return `<b>${gel(x.price)}</b>${d ? ` <s>${gel(x.old_price)}</s> <span class="save">-${d}%</span>` : ''}`; };
+  const buy = `data-add="${esc(p.slug)}" data-opt="${opts ? esc(o.id) : ''}" data-name="${esc(o.name)}" data-ka="${esc(o.name_ka)}" data-price="${o.price}" data-img="${esc(img(p))}"`;
+  const sizePicker = opts
+    ? `<div class="sizes" role="group" aria-label="${t(OPTION_KINDS[p.options.kind])}" data-options><span>${t(OPTION_KINDS[p.options.kind])}</span><div>${opts
+        .map((x) => `<button type="button" class="size" data-pick="${esc(x.id)}" data-name="${esc(x.name)}" data-ka="${esc(x.name_ka)}" data-price="${x.price}" data-old="${x.old_price || ''}" aria-pressed="${x === o}"><b>${esc(x.label)}</b><small>${gel(x.price)}</small></button>`)
+        .join('')}</div></div>`
+    : sizes.length > 1
       ? `<nav class="sizes" aria-label="${t(group.label)}"><span>${t(group.label)}</span><div>${sizes
           .map(([x, label]) => `<a href="${u(`/products/${x.slug}/`)}" class="size${x.available ? '' : ' is-out'}"${x.slug === p.slug ? ' aria-current="page"' : ''}><b>${label}</b><small>${x.available ? gel(x.price) : t('ამოწურულია')}</small></a>`)
           .join('')}</div></nav>`
       : '';
-  const off = discount(p);
+  const off = discount(o);
   const url = ORIGIN + u(`/products/${p.slug}/`);
   const both = p.name === p.name_ka ? `„${p.name}“` : `„${p.name}“ / „${p.name_ka}“`;
   const imgs = p.images.length ? p.images : ['/logo-square.jpg'];
@@ -210,7 +219,7 @@ export async function productPage(env, s, slug) {
   <div class="pdp">
     <div class="pdp-media">
       <div class="gallery" data-gallery>${gallery}</div>${dots}
-      ${!p.available ? `<span class="badge badge-out">${t('ამოწურულია')}</span>` : off ? `<span class="badge">-${off}%</span>` : ''}
+      ${!p.available ? `<span class="badge badge-out">${t('ამოწურულია')}</span>` : off || opts ? `<span class="badge" data-off${off ? '' : ' hidden'}>-${off}%</span>` : ''}
     </div>
     <div class="pdp-info">
       <div class="pdp-head">
@@ -220,14 +229,14 @@ export async function productPage(env, s, slug) {
           <button class="icon-btn" type="button" data-share data-title="${esc(p.name)}" aria-label="${t('გაზიარება')}">${icon.share}</button>
         </div>
       </div>
-      <p class="pdp-price"><b>${gel(p.price)}</b>${p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s> <span class="save">-${off}%</span>` : ''}</p>
+      <p class="pdp-price" data-price-now aria-live="polite">${priceHtml(o)}</p>
       ${p.description ? `<p class="pdp-desc">${esc(p.description)}</p>` : ''}
       ${sizePicker}
       ${p.available
         ? `<div class="qty-row"><span>${t('რაოდენობა')}</span><div class="qty" role="group" aria-label="${t('რაოდენობა')}"><button type="button" data-qty="-1" aria-label="${t('შემცირება')}">${icon.minus}</button><output data-qty-val>1</output><button type="button" data-qty="1" aria-label="${t('გაზრდა')}">${icon.plus}</button></div></div>
       <div class="pdp-actions">
-        <button class="btn btn-primary btn-lg" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" data-with-qty>${icon.bag} ${t('კალათაში დამატება')}</button>
-        <a class="btn btn-ghost btn-lg" href="${u('/cart/')}" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" data-with-qty data-order-now>${icon.wa} ${t('შეკვეთა WhatsApp-ით')}</a>
+        <button class="btn btn-primary btn-lg" type="button" ${buy} data-with-qty>${icon.bag} ${t('კალათაში დამატება')}</button>
+        <a class="btn btn-ghost btn-lg" href="${u('/cart/')}" ${buy} data-with-qty data-order-now>${icon.wa} ${t('შეკვეთა WhatsApp-ით')}</a>
       </div>`
         : `<div class="soldout"><p>${t('ეს თაიგული ახლა ამოწურულია. მოგვწერე და მსგავსს შეგიკრავთ.')}</p><a class="btn btn-primary btn-lg" href="${esc(waHref(s, `${t('გამარჯობა! მაინტერესებს მსგავსი თაიგული:')} ${both}. ${url}`))}" rel="noopener">${icon.wa} ${t('მოგვწერე WhatsApp-ზე')}</a></div>`}
       <ul class="pdp-facts">
@@ -238,14 +247,14 @@ export async function productPage(env, s, slug) {
       ${p.body ? `<div class="prose">${markdown(p.body)}</div>` : ''}
     </div>
   </div>
-  ${p.available ? `<div class="buybar" data-buybar hidden><div><b>${gel(p.price)}</b><span>${esc(p.name)}</span></div><button class="btn btn-primary" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" data-with-qty>${icon.bag} ${t('კალათაში დამატება')}</button></div>` : ''}
+  ${p.available ? `<div class="buybar" data-buybar hidden><div><b data-bar-price>${gel(o.price)}</b><span data-bar-name>${esc(o.name)}</span></div><button class="btn btn-primary" type="button" ${buy} data-with-qty>${icon.bag} ${t('კალათაში დამატება')}</button></div>` : ''}
   ${related.length ? `<section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${t('შეიძლება მოგეწონოს')}</h2><div class="grid grid-scroll">${related.map((x) => card(s, x)).join('')}</div></section>` : ''}
 </div>`;
   return html(
     layout(s, {
       title: p.name,
       path: `/products/${p.slug}/`,
-      description: plain(`${p.name} — ${gel(p.price)}. ${p.description || ''} ${t('მიტანა თბილისში')}.`),
+      description: plain(`${p.name} — ${priceText(s, p)}. ${p.description || ''} ${t('მიტანა თბილისში')}.`),
       image: img(p),
       body,
       bodyClass: 'has-actionbar',
@@ -259,10 +268,9 @@ export async function productPage(env, s, slug) {
           category: t(CATEGORIES[p.category] || ''),
           brand: { '@type': 'Brand', name: s.name },
           offers: {
-            '@type': 'Offer',
+            ...(opts ? { '@type': 'AggregateOffer', lowPrice: cheapest(p.options).price, highPrice: Math.max(...opts.map((x) => x.price)), offerCount: opts.length } : { '@type': 'Offer', price: p.price }),
             url,
             priceCurrency: 'GEL',
-            price: p.price,
             availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             seller: { '@type': 'Organization', name: s.name },
           },
@@ -452,6 +460,6 @@ export async function sitemap(env) {
 
 export async function productsJson(env, lang) {
   const products = (await listProducts(env)).map((p) => localizeProduct(p, lang));
-  const data = products.map((p) => ({ slug: p.slug, name: p.name, ka: p.name_ka, price: p.price, old_price: p.old_price, img: img(p), available: p.available, category: p.category, created_at: p.created_at }));
+  const data = products.map((p) => ({ slug: p.slug, name: p.name, ka: p.name_ka, price: p.price, old_price: p.old_price, img: img(p), available: p.available, category: p.category, created_at: p.created_at, ...(p.options && { options: p.options.items.map((x) => ({ id: x.id, name: x.name, ka: x.name_ka, price: x.price })) }) }));
   return new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
 }
