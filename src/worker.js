@@ -42,6 +42,10 @@ async function handle(req, env, ctx) {
 
   if (url.hostname === 'www.monoflowers.ge') return Response.redirect('https://monoflowers.ge' + path + url.search, 301);
 
+  // Test copies run with READ_ONLY set: they share the shop's database, so nothing may be written from them.
+  if (env.READ_ONLY && ((req.method !== 'GET' && req.method !== 'HEAD') || path.startsWith('/auth/') || path.startsWith('/unsubscribe') || (path.startsWith('/api/') && path !== '/api/products.json')))
+    return new Response('{"error":"preview"}', { status: 403, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
   // admin
   if (path === '/admin' || path === '/admin/') return adminPage();
   if (path === '/admin/photos' || path === '/admin/photos/') return photosPage();
@@ -88,6 +92,7 @@ async function handle(req, env, ctx) {
   }
   const s = localizeSettings(await getSettings(env), lang);
   s.accounts = signInEnabled(env); // account links stay hidden until a sign-in method is configured
+  s.preview = !!env.READ_ONLY;
   if (path === '/') res = await homePage(env, s);
   else if (path === '/catalog/') res = await catalogPage(env, s, '');
   else if ((m = path.match(/^\/catalog\/([\w-]+)\/$/))) res = await catalogPage(env, s, m[1]);

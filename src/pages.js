@@ -3,6 +3,9 @@ import { listProducts, getProduct, listPosts, getPost } from './lib/data.js';
 import { layout, card, icon, img, priceText } from './lib/layout.js';
 import { localizeProduct, SIZES, COLORS } from './lib/catalog-i18n.js';
 import { OPTION_KINDS, cheapest } from './lib/options.js';
+
+// Colour tiles on the home page name the flowers, not just the colour.
+const COLOR_TILE = { red: 'წითელი ყვავილები', pink: 'ვარდისფერი ყვავილები', white: 'თეთრი ყვავილები', yellow: 'ყვითელი ყვავილები', mixed: 'ფერადი თაიგულები' };
 import { LANGS } from './lib/i18n.js';
 
 const business = (s) => ({
@@ -90,34 +93,63 @@ export async function homePage(env, s) {
     out.forEach((p) => seen.add(p.slug));
     return out;
   };
-  const picks = stock.filter((p) => p.featured);
+  // Pictures for tiles and circles: a photo of a matching bouquet, a different one each time where possible.
+  const usedImg = new Set();
+  const pic = (list) => {
+    const withImg = list.filter((p) => p.images[0]);
+    const p = withImg.find((x) => !usedImg.has(x.images[0])) || withImg[0];
+    if (p) usedImg.add(p.images[0]);
+    return p ? p.images[0] : '/logo-square.jpg';
+  };
+  const tiles = [
+    ...(festive.length ? [['#new-year', t('ახალი წელი'), pic(festive), ' tile-festive']] : []),
+    ...Object.entries(CATEGORIES).map(([k, v]) => [u(`/catalog/${k}/`), t(v), pic(stock.filter((p) => p.category === k)), '']).filter(([, , im]) => im !== '/logo-square.jpg'),
+    ...(stock.some((p) => discount(p)) ? [[u('/catalog/?f=sale'), t('ფასდაკლება'), pic(stock.filter((p) => discount(p))), ' tile-sale']] : []),
+    ...Object.entries(COLORS).map(([k, v]) => [u(`/catalog/?color=${k}`), t(COLOR_TILE[k]), pic(stock.filter((p) => p.colors.includes(k))), '', stock.some((p) => p.colors.includes(k))]).filter((x) => x[4]),
+  ];
+  const budgets = [
+    [50, t('{n} ₾-მდე').replace('{n}', 50), (p) => p.price <= 50, 'max=50'],
+    [100, t('{n} ₾-მდე').replace('{n}', 100), (p) => p.price > 50 && p.price <= 100, 'max=100'],
+    [150, t('{n} ₾-მდე').replace('{n}', 150), (p) => p.price > 100 && p.price <= 150, 'max=150'],
+    [200, t('{n} ₾-მდე').replace('{n}', 200), (p) => p.price > 150 && p.price <= 200, 'max=200'],
+    [201, t('{n} ₾-დან').replace('{n}', 200), (p) => p.price > 200, 'min=200'],
+  ].filter(([, , f]) => stock.some(f));
+  const sale = stock.filter((p) => discount(p)).sort((x, y) => discount(y) - discount(x));
   const rows = [
     ['new-year', 'საახალწლო თაიგულები', festive, ''],
-    ['picks', 'ჩვენი რჩევა', take(picks.length >= 4 ? picks : stock), '/catalog/'],
-    ['under-100', '100 ₾-მდე', take(stock.filter((p) => p.price <= 100)), '/catalog/?f=u100'],
+    ['sale', 'ფასდაკლებით', take(sale), '/catalog/?f=sale'],
     ['red', 'წითელი ვარდები', take(stock.filter((p) => p.category === 'red-roses')), '/catalog/red-roses/'],
     ['spray', 'სპრეი ვარდები', take(stock.filter((p) => p.category === 'spray-roses')), '/catalog/spray-roses/'],
+    ['mixed', 'შერეული ყვავილები', take(stock.filter((p) => p.category === 'mixed-flowers')), '/catalog/mixed-flowers/'],
   ].filter((r) => r[2].length);
+  const featured = stock.filter((p) => p.featured);
+  const recommended = take(featured.length >= 4 ? featured : stock, 6);
+  const rowHtml = ([id, title, list, more], n) => `<section class="wrap row${id === 'new-year' ? ' row-festive' : ''}" id="${id}" aria-labelledby="h-${id}">
+  <div class="row-head"><h2 id="h-${id}">${t(title)}</h2>${more ? `<a class="row-more" href="${u(more)}" aria-label="${t('ყველას ნახვა')}: ${t(title)}">${icon.arrow}</a>` : ''}</div>
+  <div class="grid grid-scroll">${list.map((p, i) => card(s, p, { eager: !n && i < 2 })).join('')}</div>
+</section>`;
 
-  const body = `<section class="wrap intro"><h1>${t('ცოცხალი ყვავილები და თაიგულები თბილისში')}</h1></section>
-${slides.length ? `<section class="wrap promos" aria-label="${t('შეთავაზებები')}"><div class="promo-track">${slides.map((x, i) => promoCard(s, x, i)).join('')}</div></section>` : ''}
-<section class="wrap catalog">
-  <form class="search" action="${u('/catalog/')}" role="search">${icon.search}<input type="search" name="q" placeholder="${t('მოძებნე თაიგული ან ყვავილი')}" aria-label="${t('ძებნა')}" autocomplete="off" enterkeyhint="search"></form>
-  ${categoryNav(s, products, null)}
+  const body = `<h1 class="sr">${t('ცოცხალი ყვავილები და თაიგულები თბილისში')}</h1>
+<section class="wrap tiles-wrap" aria-label="${t('კატეგორიები')}">
+  <div class="tiles">${tiles.map(([href, label, im, cls]) => `<a class="tile${cls}" href="${esc(href)}"><span>${esc(label)}</span><img src="${esc(im)}" alt="" width="120" height="120"></a>`).join('')}</div>
 </section>
-${rows
-  .map(
-    ([id, title, list, more], n) => `<section class="wrap row${id === 'new-year' ? ' row-festive' : ''}" id="${id}" aria-labelledby="h-${id}">
-  <div class="row-head"><h2 id="h-${id}">${t(title)}</h2>${more ? `<a href="${u(more)}" aria-label="${t('ყველას ნახვა')}: ${t(title)}">${t('ყველას ნახვა')}</a>` : ''}</div>
-  <div class="grid grid-scroll">${list.map((p, i) => card(s, p, { eager: !n && i < 3 })).join('')}</div>
-</section>`,
-  )
-  .join('')}
+<div class="wrap"><a class="info-strip" href="${u('/contact/')}"><span class="info-ico">${icon.truck}</span><span>${t('მიტანა თბილისში')} — ${gel(s.delivery_fee)} · ${esc(s.hours)}</span>${icon.chevron}</a></div>
+${slides.length ? `<section class="wrap promos" aria-label="${t('შეთავაზებები')}"><div class="promo-track">${slides.map((x, i) => promoCard(s, x, i)).join('')}</div></section>` : ''}
+${budgets.length > 1 ? `<section class="wrap circles-wrap" aria-labelledby="h-budget">
+  <div class="row-head"><h2 id="h-budget">${t('ბიუჯეტის მიხედვით')}</h2></div>
+  <div class="circles">${budgets.map(([, label, f, q]) => `<a class="circle" href="${u('/catalog/?' + q)}"><img src="${esc(pic(stock.filter(f)))}" alt="" loading="lazy" width="80" height="80"><span>${label}</span></a>`).join('')}</div>
+</section>` : ''}
+${rows.map(rowHtml).join('')}
+${recommended.length ? `<section class="recommend" aria-labelledby="h-rec"><div class="wrap">
+  <div class="row-head"><h2 id="h-rec">${t('გირჩევთ')}</h2><a class="row-more" href="${u('/catalog/')}" aria-label="${t('ყველას ნახვა')}: ${t('გირჩევთ')}">${icon.arrow}</a></div>
+  <div class="grid">${recommended.map((p) => card(s, p)).join('')}</div>
+</div></section>` : ''}
 <div class="wrap row-all"><a class="btn btn-ghost btn-lg" href="${u('/catalog/')}">${t('ყველა თაიგულის ნახვა')} (${stock.length})</a></div>
 ${outro(s)}`;
   return html(
     layout(s, {
       path: '/',
+      tab: 'home',
       description: `${s.tagline}. ${t('თაიგულები ვაკის მაღაზიიდან, მიტანა თბილისში, შეკვეთა WhatsApp-ით.')}`,
       body,
       jsonld: [
@@ -140,9 +172,8 @@ export async function catalogPage(env, s, cat) {
   const path = cat ? `/catalog/${cat}/` : '/catalog/';
   const body = `<section class="wrap intro"><nav class="crumbs" aria-label="${t('ნავიგაცია')}"><a href="${u('/')}">${t('მთავარი')}</a> / <span>${esc(name)}</span></nav><h1>${esc(name)}</h1></section>
 <section class="wrap catalog" id="catalog">
-  <label class="search">${icon.search}<input type="search" placeholder="${t('მოძებნე თაიგული ან ყვავილი')}" aria-label="${t('ძებნა')}" data-search autocomplete="off"></label>
   ${categoryNav(s, everything, cat || '')}
-  <div class="chips" role="group" aria-label="${t('ფილტრები')}">
+  <div class="chips" id="filters" role="group" aria-label="${t('ფილტრები')}">
     <button type="button" class="chip" data-filter="sale" aria-pressed="false">${t('ფასდაკლება')}</button>
     <button type="button" class="chip" data-filter="u100" aria-pressed="false">${t('100 ₾-მდე')}</button>
     <label class="chip chip-select"><span class="sr">${t('დალაგება')}</span><select data-sort aria-label="${t('დალაგება')}">
@@ -169,6 +200,8 @@ ${outro(s)}`;
     layout(s, {
       title: name,
       path,
+      search: 'live',
+      tab: 'catalog',
       description: `${name}. ${t('მიტანა თბილისში, შეკვეთა WhatsApp-ით.')}`,
       body,
       image: products[0] ? img(products[0]) : undefined,
@@ -350,7 +383,7 @@ export function cartPage(s) {
     <button class="btn btn-primary" type="button" data-finish>${t('კალათის გასუფთავება')}</button>
   </div>
 </div>`;
-  return html(layout(s, { title: t('კალათა და შეკვეთა'), path: '/cart/', body, noindex: true, bodyClass: 'page-cart' }));
+  return html(layout(s, { title: t('კალათა და შეკვეთა'), path: '/cart/', body, noindex: true, bodyClass: 'page-cart', search: false, tab: 'cart' }));
 }
 
 export function favoritesPage(s) {
@@ -364,7 +397,7 @@ export function favoritesPage(s) {
     <a href="${u('/catalog/')}" class="btn btn-primary">${t('კატალოგის ნახვა')}</a>
   </div>
 </div>`;
-  return html(layout(s, { title: t('რჩეულები'), path: '/favorites/', body, noindex: true }));
+  return html(layout(s, { title: t('რჩეულები'), path: '/favorites/', body, noindex: true, tab: 'favs' }));
 }
 
 export async function blogPage(env, s) {

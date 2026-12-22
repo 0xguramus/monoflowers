@@ -142,7 +142,7 @@
   if (grids.length) {
     const orig = grids.map((g) => $$('.card', g));
     const out = $('[data-out]');
-    const state = { q: '', sale: false, u100: false, color: '', sort: '' };
+    const state = { q: '', sale: false, u100: false, color: '', sort: '', max: 0, min: 0 };
     const apply = () => {
       const q = state.q.trim().toLowerCase();
       const shown = orig.map((cards, n) => {
@@ -153,7 +153,7 @@
         let k = 0;
         for (const c of list) {
           grids[n].appendChild(c);
-          const ok = (!q || c.dataset.name.includes(q)) && (!state.sale || c.dataset.sale === '1') && (!state.color || (c.dataset.colors || '').split(' ').includes(state.color)) && (!state.u100 || Number(c.dataset.price) <= 100);
+          const ok = (!q || c.dataset.name.includes(q)) && (!state.sale || c.dataset.sale === '1') && (!state.color || (c.dataset.colors || '').split(' ').includes(state.color)) && (!state.u100 || Number(c.dataset.price) <= 100) && (!state.max || Number(c.dataset.price) <= state.max) && (!state.min || Number(c.dataset.price) > state.min);
           c.hidden = !ok;
           if (ok) k++;
         }
@@ -179,6 +179,23 @@
       b.addEventListener('click', () => { set(!state[k]); apply(); });
     });
     const dots = $$('[data-color]');
+    if (params.get('color')) {
+      state.color = params.get('color');
+      dots.forEach((d) => d.setAttribute('aria-pressed', d.dataset.color === state.color));
+    }
+    // A price range picked on the home page shows as a chip that can be taken off.
+    state.max = Number(params.get('max')) || 0;
+    state.min = Number(params.get('min')) || 0;
+    const chips = $('#filters');
+    if (chips && (state.max || state.min)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.setAttribute('aria-pressed', 'true');
+      b.textContent = (state.max ? T('{n} ₾-მდე').replace('{n}', state.max) : T('{n} ₾-დან').replace('{n}', state.min)) + ' ✕';
+      b.addEventListener('click', () => { state.max = state.min = 0; b.remove(); apply(); });
+      chips.prepend(b);
+    }
     dots.forEach((b) => b.addEventListener('click', () => {
       state.color = state.color === b.dataset.color ? '' : b.dataset.color;
       dots.forEach((d) => d.setAttribute('aria-pressed', d.dataset.color === state.color));
@@ -224,8 +241,9 @@
       <a href="${pre}/products/${escH(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${escH(p.img)}" alt="" loading="lazy"></a>
       ${!p.available ? `<span class="badge badge-out">${T('ამოწურულია')}</span>` : off ? `<span class="badge">-${off}%</span>` : ''}
       <button class="icon-btn fav-btn" type="button" data-fav="${escH(p.slug)}" aria-pressed="true" aria-label="${T('რჩეულებიდან ამოღება')}">${heart}</button>
-      ${!p.available ? '' : p.options ? `<a class="add-btn" href="${pre}/products/${escH(p.slug)}/" aria-label="${T('აირჩიე ვარიანტი')}: ${escH(p.name)}">${plus}</a>` : `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-ka="${escH(p.ka)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="${T('კალათაში დამატება')}: ${escH(p.name)}">${plus}</button>`}
-    </div><div class="card-body"><p class="price"><b>${p.options?.some((x) => x.price !== p.price) ? T('{p}-დან').replace('{p}', gel(p.price)) : gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p><h3 class="card-title"><a href="${pre}/products/${escH(p.slug)}/">${escH(p.name)}</a></h3></div></article>`;
+    </div><div class="card-body"><h3 class="card-title"><a href="${pre}/products/${escH(p.slug)}/">${escH(p.name)}</a></h3>
+      <div class="card-buy"><p class="price"><b>${p.options?.some((x) => x.price !== p.price) ? T('{p}-დან').replace('{p}', gel(p.price)) : gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p>
+      ${!p.available ? '' : p.options ? `<a class="add-btn" href="${pre}/products/${escH(p.slug)}/" aria-label="${T('აირჩიე ვარიანტი')}: ${escH(p.name)}">${plus}</a>` : `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-ka="${escH(p.ka)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="${T('კალათაში დამატება')}: ${escH(p.name)}">${plus}</button>`}</div></div></article>`;
       })
       .join('');
     paint();
@@ -403,6 +421,7 @@
         items: items.map((i) => ({ slug: i.slug, opt: i.opt || undefined, qty: i.qty })), extras: $$('input[name=extra]:checked', form).map((c) => Number(c.value)), mode: f.mode.value, lang: MF.lang,
         name: f.name.value, phone: f.phone.value, address: f.address.value, recipient: f.recipient.value, date: f.date.value, time: f.time.value, card: f.card.value, note: f.note.value, save_address: f.save_address.checked,
       };
+      if (MF.preview) return setErr('სატესტო ვერსია: შეკვეთები აქედან არ იგზავნება.');
       const print = JSON.stringify(data);
       let pending = null;
       try { pending = JSON.parse(sessionStorage.getItem('mf_order')); } catch {}

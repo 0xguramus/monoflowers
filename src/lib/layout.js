@@ -2,7 +2,7 @@ import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } fro
 import { isNew } from './data.js';
 import { LANGS, LANG_NAMES, OG_LOCALE, clientStrings } from './i18n.js';
 
-export const ASSET_V = '10';
+export const ASSET_V = '11';
 
 export const icon = {
   heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -20,6 +20,12 @@ export const icon = {
   moon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" class="i-moon"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   sun: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
   user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-3.6 3.6-5.6 7.2-5.6s6.4 2 7.2 5.6"/></svg>',
+  home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg>',
+  grid: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
+  more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>',
+  sliders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  arrow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  chevron: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
@@ -39,16 +45,20 @@ export function card(s, p, { eager = false } = {}) {
         ? `<span class="badge badge-new">${t('ახალი')}</span>`
         : '';
   const data = `data-slug="${esc(p.slug)}" data-name="${esc([...new Set([p.name, p.name_ka, p.name_admin, p.description])].join(' ').toLowerCase())}" data-price="${p.price}" data-avail="${p.available ? 1 : 0}" data-sale="${off ? 1 : 0}" data-colors="${(p.colors || []).join(' ')}" data-created="${esc(p.created_at || '')}" data-cat="${esc(p.category)}"`;
+  const oldp = p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s>` : '';
   return `<article class="card${p.available ? '' : ' is-out'}" ${data}>
   <div class="card-media">
     <a href="${u(`/products/${esc(p.slug)}/`)}" class="card-img" tabindex="-1" aria-hidden="true"><img src="${esc(img(p))}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="400" height="400"></a>
     ${badge}
     <button class="icon-btn fav-btn" type="button" data-fav="${esc(p.slug)}" aria-label="${t('რჩეულებში დამატება')}" aria-pressed="false">${icon.heart}</button>
-    ${!p.available ? '' : p.options ? `<a class="add-btn" href="${u(`/products/${esc(p.slug)}/`)}" aria-label="${t('აირჩიე ვარიანტი')}: ${esc(p.name)}">${icon.plus}</a>` : `<button class="add-btn" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" aria-label="${t('კალათაში დამატება')}: ${esc(p.name)}">${icon.plus}</button>`}
   </div>
   <div class="card-body">
-    <p class="price"><b>${priceText(s, p)}</b>${p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s>` : ''}</p>
     <h3 class="card-title"><a href="${u(`/products/${esc(p.slug)}/`)}">${esc(p.name)}</a></h3>
+    <p class="card-meta">${icon.truck}<span>${p.available ? t('მიტანა თბილისში') : t('ამოწურულია')}</span></p>
+    <div class="card-buy">
+      <p class="price"><b>${priceText(s, p)}</b>${oldp}</p>
+      ${!p.available ? '' : p.options ? `<a class="add-btn" href="${u(`/products/${esc(p.slug)}/`)}" aria-label="${t('აირჩიე ვარიანტი')}: ${esc(p.name)}">${icon.plus}</a>` : `<button class="add-btn" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" aria-label="${t('კალათაში დამატება')}: ${esc(p.name)}">${icon.plus}</button>`}
+    </div>
   </div>
 </article>`;
 }
@@ -66,7 +76,7 @@ const langLinks = (s, path, only) =>
     .map((l) => `<a href="${l === 'ka' ? '' : '/' + l}${only && l !== 'ka' ? '/' : path}" lang="${l}" hreflang="${l}"${l === s.lang ? ' aria-current="true"' : ''} aria-label="${LANG_NAMES[l]}">${LANGS[l]}</a>`)
     .join('');
 
-export function layout(s, { title, description = '', path = '/', body, image, jsonld, noindex = false, bodyClass = '', kaOnly = false, script = '' }) {
+export function layout(s, { title, description = '', path = '/', body, image, jsonld, noindex = false, bodyClass = '', kaOnly = false, script = '', search = 'form', tab = '' }) {
   const { t, u, lang } = s;
   const langs = langLinks(s, path, kaOnly);
   const alternates = noindex || kaOnly ? '' : Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${ORIGIN}${l === 'ka' ? '' : '/' + l}${esc(path)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${ORIGIN}${esc(path)}">`;
@@ -103,24 +113,30 @@ ${ld}
 </head>
 <body class="${esc(bodyClass)}">
 <a class="skip" href="#main">${t('მთავარ შინაარსზე გადასვლა')}</a>
-<div class="strip"><div class="wrap strip-in"><span>${icon.truck} ${t('მიტანა თბილისის მასშტაბით')}</span><span class="strip-end"><span class="strip-hours">${esc(s.hours)}</span><nav class="langs" aria-label="${t('ენა')}">${langs}</nav></span></div></div>
+${s.preview ? `<div class="preview-bar">${t('სატესტო ვერსია: შეკვეთები აქედან არ იგზავნება.')}</div>` : ''}
 <header class="site-header">
   <div class="wrap header-in">
-    <details class="menu">
-      <summary class="icon-btn" aria-label="${t('მენიუ')}">${icon.menu}</summary>
-      <nav class="menu-sheet" aria-label="${t('მენიუ')}">${nav}${s.accounts ? `<a href="${u('/account/')}">${t('ჩემი ანგარიში')}</a>` : ''}<a href="${u('/favorites/')}">${t('რჩეულები')}</a><a href="${u('/cart/')}">${t('კალათა')}</a><a href="${esc(waHref(s))}" rel="noopener">WhatsApp</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>${t('მუქი რეჟიმი')}</span></button></nav>
-    </details>
     <a href="${u('/')}" class="logo"><img class="logo-d" src="/logo.png" alt="${esc(s.name)}" width="168" height="20"><img class="logo-l" src="/logo-light.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy"></a>
     <nav class="desk-nav" aria-label="${t('მთავარი')}">${nav}</nav>
     <div class="header-actions">
+      <nav class="langs" aria-label="${t('ენა')}">${langs}</nav>
       ${s.accounts ? `<a href="${u('/account/')}" class="icon-btn hide-sm" aria-label="${t('ჩემი ანგარიში')}">${icon.user}</a>` : ''}
-      <a href="${u('/favorites/')}" class="icon-btn" aria-label="${t('რჩეულები')}">${icon.heart}<span class="count" data-fav-count hidden></span></a>
+      <a href="${u('/favorites/')}" class="icon-btn hide-sm" aria-label="${t('რჩეულები')}">${icon.heart}<span class="count" data-fav-count hidden></span></a>
       <a href="${esc(waHref(s))}" class="icon-btn hide-sm" aria-label="WhatsApp" rel="noopener">${icon.wa}</a>
-      <button type="button" class="icon-btn hide-sm" data-theme-toggle aria-label="${t('მუქი რეჟიმი')}">${icon.moon}${icon.sun}</button>
-      <a href="${u('/cart/')}" class="icon-btn" aria-label="${t('კალათა')}">${icon.bag}<span class="count" data-cart-count hidden></span></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="${t('მუქი რეჟიმი')}">${icon.moon}${icon.sun}</button>
+      <a href="${u('/cart/')}" class="icon-btn hide-sm" aria-label="${t('კალათა')}">${icon.bag}<span class="count" data-cart-count hidden></span></a>
     </div>
   </div>
 </header>
+${search
+  ? `<div class="searchbar"><div class="wrap searchbar-in">
+  ${search === 'live'
+    ? `<label class="search">${icon.search}<input type="search" placeholder="${t('მოძებნე თაიგული ან ყვავილი')}" aria-label="${t('ძებნა')}" data-search autocomplete="off" enterkeyhint="search"></label>
+  <a class="filter-btn" href="#filters" aria-label="${t('ფილტრები')}">${icon.sliders}</a>`
+    : `<form class="search" action="${u('/catalog/')}" role="search">${icon.search}<input type="search" name="q" placeholder="${t('მოძებნე თაიგული ან ყვავილი')}" aria-label="${t('ძებნა')}" autocomplete="off" enterkeyhint="search"></form>
+  <a class="filter-btn" href="${u('/catalog/')}#filters" aria-label="${t('ფილტრები')}">${icon.sliders}</a>`}
+</div></div>`
+  : ''}
 <main id="main">
 ${body}
 </main>
@@ -160,8 +176,18 @@ ${body}
   <span class="cartbar-t">${t('შეკვეთის გაფორმება')}</span>
   <span class="cartbar-sum" data-cart-sum></span>
 </a>
+<nav class="tabbar" aria-label="${t('მთავარი')}">
+  <a href="${u('/')}"${tab === 'home' ? ' aria-current="page"' : ''}>${icon.home}<span>${t('მთავარი')}</span></a>
+  <a href="${u('/catalog/')}"${tab === 'catalog' ? ' aria-current="page"' : ''}>${icon.grid}<span>${t('კატალოგი')}</span></a>
+  <a href="${u('/favorites/')}"${tab === 'favs' ? ' aria-current="page"' : ''}>${icon.heart}<span>${t('რჩეულები')}</span><i class="count" data-fav-count hidden></i></a>
+  <a href="${u('/cart/')}"${tab === 'cart' ? ' aria-current="page"' : ''}>${icon.bag}<span>${t('კალათა')}</span><i class="count" data-cart-count hidden></i></a>
+  <details class="menu">
+    <summary>${icon.more}<span>${t('მეტი')}</span></summary>
+    <nav class="menu-sheet" aria-label="${t('მენიუ')}">${nav}${s.accounts ? `<a href="${u('/account/')}">${t('ჩემი ანგარიში')}</a>` : ''}<a href="${esc(waHref(s))}" rel="noopener">WhatsApp</a><a href="${esc(phoneHref(s))}">${esc(s.phone)}</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>${t('მუქი რეჟიმი')}</span></button></nav>
+  </details>
+</nav>
 <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
-<script>window.MF=${JSON.stringify({ wa: s.whatsapp, fee: Number(s.delivery_fee) || 0, extras: s.extras || [], hours: s.hours, lang, t: clientStrings(lang) }).replace(/</g, '\\u003c')};</script>
+<script>window.MF=${JSON.stringify({ preview: !!s.preview, wa: s.whatsapp, fee: Number(s.delivery_fee) || 0, extras: s.extras || [], hours: s.hours, lang, t: clientStrings(lang) }).replace(/</g, '\\u003c')};</script>
 <script src="/assets/site.js?v=${ASSET_V}" defer></script>${script ? `\n<script src="/assets/${script}?v=${ASSET_V}" defer></script>` : ''}
 </body>
 </html>`;

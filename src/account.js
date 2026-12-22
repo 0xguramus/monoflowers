@@ -5,7 +5,7 @@ import { layout } from './lib/layout.js';
 export function accountPage(s) {
   const { t } = s;
   const body = `<div class="wrap narrow account" data-account><h1 class="page-h">${t('ჩემი ანგარიში')}</h1><p class="muted">${t('იტვირთება…')}</p></div>`;
-  return html(layout(s, { title: t('ჩემი ანგარიში'), path: '/account/', body, noindex: true, script: 'account.js' }), { headers: { 'cache-control': 'no-store' } });
+  return html(layout(s, { title: t('ჩემი ანგარიში'), path: '/account/', body, noindex: true, script: 'account.js', search: false }), { headers: { 'cache-control': 'no-store' } });
 }
 
 const TEXT = {
