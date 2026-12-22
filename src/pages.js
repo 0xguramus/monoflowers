@@ -201,7 +201,6 @@ export async function productPage(env, s, slug) {
   const off = discount(p);
   const url = ORIGIN + u(`/products/${p.slug}/`);
   const both = p.name === p.name_ka ? `„${p.name}“` : `„${p.name}“ / „${p.name_ka}“`;
-  const waText = `${t('გამარჯობა! მინდა შევუკვეთო')} ${both} (${gel(p.price)}). ${url}`;
   const imgs = p.images.length ? p.images : ['/logo-square.jpg'];
   const gallery = imgs.map((src, i) => `<img src="${esc(src)}" alt="${esc(p.name)}${imgs.length > 1 ? ` — ${t('ფოტო')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} width="1000" height="1000">`).join('');
   const dots = imgs.length > 1 ? `<div class="dots" aria-hidden="true">${imgs.map((_, i) => `<span${i ? '' : ' class="on"'}></span>`).join('')}</div>` : '';
@@ -228,7 +227,7 @@ export async function productPage(env, s, slug) {
         ? `<div class="qty-row"><span>${t('რაოდენობა')}</span><div class="qty" role="group" aria-label="${t('რაოდენობა')}"><button type="button" data-qty="-1" aria-label="${t('შემცირება')}">${icon.minus}</button><output data-qty-val>1</output><button type="button" data-qty="1" aria-label="${t('გაზრდა')}">${icon.plus}</button></div></div>
       <div class="pdp-actions">
         <button class="btn btn-primary btn-lg" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" data-with-qty>${icon.bag} ${t('კალათაში დამატება')}</button>
-        <a class="btn btn-ghost btn-lg" href="${esc(waHref(s, waText))}" rel="noopener">${icon.wa} ${t('შეკვეთა WhatsApp-ით')}</a>
+        <a class="btn btn-ghost btn-lg" href="${u('/cart/')}" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" data-with-qty data-order-now>${icon.wa} ${t('შეკვეთა WhatsApp-ით')}</a>
       </div>`
         : `<div class="soldout"><p>${t('ეს თაიგული ახლა ამოწურულია. მოგვწერე და მსგავსს შეგიკრავთ.')}</p><a class="btn btn-primary btn-lg" href="${esc(waHref(s, `${t('გამარჯობა! მაინტერესებს მსგავსი თაიგული:')} ${both}. ${url}`))}" rel="noopener">${icon.wa} ${t('მოგვწერე WhatsApp-ზე')}</a></div>`}
       <ul class="pdp-facts">

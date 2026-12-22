@@ -29,9 +29,19 @@
   const cartSum = () => cart.reduce((a, i) => a + i.qty * i.price, 0);
   const saveCart = () => { save(CART, cart); paint(); };
 
-  function addToCart(item, qty = 1) {
+  const SENT = ['mf_last_wa', 'mf_last_no', 'mf_order'];
+  // After an order has gone to WhatsApp, the next bouquet starts a new one. Items the panel has already saved leave the cart.
+  function startNewOrder() {
+    if (!sessionStorage.getItem('mf_last_wa')) return;
+    if (sessionStorage.getItem('mf_last_no')) cart = [];
+    SENT.forEach((k) => sessionStorage.removeItem(k));
+  }
+
+  // atLeast: the "order" button makes sure the chosen quantity is in the cart, without adding it on top of what is there.
+  function addToCart(item, qty = 1, atLeast = false) {
+    startNewOrder();
     const ex = cart.find((i) => i.slug === item.slug);
-    if (ex) ex.qty = Math.min(99, ex.qty + qty);
+    if (ex) ex.qty = atLeast ? Math.max(ex.qty, qty) : Math.min(99, ex.qty + qty);
     else cart.push({ ...item, qty });
     saveCart();
   }
@@ -70,7 +80,9 @@
     if (add) {
       const d = add.dataset;
       const qty = add.hasAttribute('data-with-qty') ? Number($('[data-qty-val]')?.textContent) || 1 : 1;
-      addToCart({ slug: d.add, name: d.name, ka: d.ka, price: Number(d.price), img: d.img }, qty);
+      const orderNow = add.hasAttribute('data-order-now');
+      addToCart({ slug: d.add, name: d.name, ka: d.ka, price: Number(d.price), img: d.img }, qty, orderNow);
+      if (orderNow) return; // the link itself opens the order form
       add.classList.add('is-added');
       setTimeout(() => add.classList.remove('is-added'), 900);
       toast(`„${d.name}“ ${T('კალათაშია')}`);
@@ -427,8 +439,12 @@
     $('[data-finish]').addEventListener('click', () => {
       cart = [];
       saveCart();
-      ['mf_last_wa', 'mf_last_no', 'mf_order'].forEach((k) => sessionStorage.removeItem(k));
+      SENT.forEach((k) => sessionStorage.removeItem(k));
       $('[data-cart-done]').hidden = true;
+      renderCart();
+    });
+    document.addEventListener('mf:cart', () => {
+      if (!sessionStorage.getItem('mf_last_wa')) $('[data-cart-done]').hidden = true;
       renderCart();
     });
     const last = sessionStorage.getItem('mf_last_wa');
@@ -436,7 +452,11 @@
     renderCart();
   }
 
-  window.addEventListener('pageshow', paint);
+  // A page restored with the Back button keeps old values in memory, so read the cart again.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) { cart = load(CART, []); document.dispatchEvent(new Event('mf:cart')); }
+    paint();
+  });
   window.addEventListener('storage', () => { cart = load(CART, []); favs = new Set(load(FAVS, [])); paint(); });
   paint();
   // ---------- dark mode ----------
