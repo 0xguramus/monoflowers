@@ -10,6 +10,16 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
+  async function api(path, method = 'GET', body) {
+    const r = await fetch('/api/' + path, { method, credentials: 'same-origin', headers: method === 'GET' ? {} : { 'x-mf': '1', 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.error || 'server'), { status: r.status });
+    return d;
+  }
+  // Only a hint that this browser is signed in; the real session is an HttpOnly cookie.
+  const USER = 'mf_user';
+  const signedIn = () => load(USER, 0) === 1;
+
   // ---------- cart + favorites ----------
   const CART = 'mf_cart_v2';
   const FAVS = 'mf_favs_v2';
@@ -71,6 +81,7 @@
       const s = fav.dataset.fav;
       favs.has(s) ? favs.delete(s) : favs.add(s);
       save(FAVS, [...favs]);
+      if (signedIn()) api('me/favs', 'PUT', { favs: [...favs] }).catch(() => {});
       paint();
       toast(T(favs.has(s) ? 'დაემატა რჩეულებში' : 'ამოიშალა რჩეულებიდან'));
       if (herePath.startsWith('/favorites')) renderFavs();
@@ -188,6 +199,18 @@
   }
   renderFavs();
 
+  // First sign-in on this device merges its favourites with the account; after that the account's list is used.
+  function syncFavs(server) {
+    if (!server) return save(USER, 0);
+    const merged = signedIn() ? server : [...new Set([...server, ...favs])];
+    if (merged.length !== server.length) api('me/favs', 'PUT', { favs: merged }).catch(() => {});
+    save(USER, 1);
+    favs = new Set(merged);
+    save(FAVS, merged);
+    paint();
+  }
+  window.MFshop = { T, pre, gel, escH, addToCart, toast, api, syncFavs, products };
+
   // ---------- cart page ----------
   const form = $('[data-order]');
   if (form) {
@@ -218,6 +241,26 @@
     const saved = load(FORM, {});
     for (const k of ['name', 'phone', 'address', 'recipient']) if (saved[k]) form.elements[k].value = saved[k];
     if (saved.mode === 'pickup') form.elements.mode.value = 'pickup';
+
+    if (signedIn()) {
+      api('me').then((me) => {
+        syncFavs(me.user ? me.favs : null);
+        if (!me.user) return;
+        for (const k of ['name', 'phone']) if (!form.elements[k].value) form.elements[k].value = me.user[k];
+        form.dataset.user = '1';
+        const box = $('[data-saved]');
+        box.innerHTML = me.addresses.map((a, i) => `<button type="button" class="chip" data-use="${i}">${escH(a.label || a.address)}</button>`).join('');
+        box.addEventListener('click', (e) => {
+          const a = me.addresses[e.target.closest('[data-use]')?.dataset.use];
+          if (!a) return;
+          form.elements.address.value = a.address;
+          form.elements.recipient.value = a.phone || '';
+          form.dispatchEvent(new Event('change'));
+        });
+        box.dataset.has = me.addresses.length ? '1' : '';
+        renderCart();
+      }).catch(() => {});
+    }
 
     const isPickup = () => form.elements.mode.value === 'pickup';
     const fee = () => (isPickup() ? 0 : MF.fee);
@@ -255,6 +298,8 @@
         `<div class="sum-row sum-total"><span>${T('სულ')}</span><span>${gel(total)}</span></div>`;
       $('[data-addr]').hidden = isPickup();
       $('[data-recipient]').hidden = isPickup();
+      $('[data-save-addr]').hidden = isPickup() || !form.dataset.user;
+      $('[data-saved]').hidden = isPickup() || !$('[data-saved]').dataset.has;
       $('[data-pickup]').hidden = !isPickup();
       paint();
     }
@@ -286,13 +331,14 @@
     });
 
     // refresh prices and stock from the server
-    products().then((list) => {
+    const refresh = () => products().then((list) => {
       if (!list.length) return;
       const by = Object.fromEntries(list.map((p) => [p.slug, p]));
       cart = cart.filter((i) => by[i.slug]).map((i) => ({ ...i, name: by[i.slug].name, ka: by[i.slug].ka, price: by[i.slug].price, img: by[i.slug].img, out: !by[i.slug].available }));
       save(CART, cart);
       renderCart();
     });
+    refresh();
 
     const setErr = (msg, field) => {
       const er = $('[data-error]');
@@ -302,8 +348,10 @@
       if (field) { field.closest('.field')?.classList.add('invalid'); field.focus(); }
     };
 
-    form.addEventListener('submit', (e) => {
+    let sending = false;
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (sending) return;
       const f = form.elements;
       const items = valid();
       if (!items.length) return setErr('კალათაში შესაკვეთი თაიგული არ არის.');
@@ -314,9 +362,38 @@
       if (!f.time.value) return setErr('აირჩიე დრო.', f.time);
       setErr('');
       const ex = extras();
-      const total = items.reduce((a, i) => a + i.price * i.qty, 0) + ex.reduce((a, x) => a + Number(x.price || 0), 0) + fee();
+      // Save the order in the shop's panel first. If that fails for any technical reason, the WhatsApp order still goes through.
+      const data = {
+        items: items.map((i) => ({ slug: i.slug, qty: i.qty })), extras: $$('input[name=extra]:checked', form).map((c) => Number(c.value)), mode: f.mode.value, lang: MF.lang,
+        name: f.name.value, phone: f.phone.value, address: f.address.value, recipient: f.recipient.value, date: f.date.value, time: f.time.value, card: f.card.value, note: f.note.value, save_address: f.save_address.checked,
+      };
+      const print = JSON.stringify(data);
+      let pending = null;
+      try { pending = JSON.parse(sessionStorage.getItem('mf_order')); } catch {}
+      if (pending?.print !== print) pending = { print, key: [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('') };
+      try { sessionStorage.setItem('mf_order', JSON.stringify(pending)); } catch {}
+      const btn = $('[type=submit]', form);
+      sending = true;
+      btn.disabled = true;
+      let order = null;
+      try {
+        order = await Promise.race([api('orders', 'POST', { ...data, key: pending.key }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]);
+      } catch (x) {
+        if (x.message === 'stock') {
+          sending = false;
+          btn.disabled = false;
+          productsP = null;
+          refresh();
+          return setErr('ერთ-ერთი თაიგული ამოიწურა. გადახედე კალათას.');
+        }
+      }
+      sending = false;
+      btn.disabled = false;
+      if (order) order.items.forEach((o) => { const i = items.find((y) => y.slug === o.slug); if (i) i.price = o.price; });
+      const total = order ? order.total : items.reduce((a, i) => a + i.price * i.qty, 0) + ex.reduce((a, x) => a + Number(x.price || 0), 0) + fee();
       const lines = [
         T('გამარჯობა! მინდა შეკვეთა monoflowers.ge-დან:'),
+        order ? `${T('შეკვეთა')} №${order.no}` : null,
         ...items.map((i) => `• ${i.name}${i.ka && i.ka !== i.name ? ` / ${i.ka}` : ''} × ${i.qty} — ${gel(i.price * i.qty)}`),
         ...ex.map((x) => `• ${x.name} — ${gel(x.price)}`),
         isPickup() ? `• ${T('გატანა მაღაზიიდან')}` : `• ${T('მიტანა')} — ${gel(fee())}`,
@@ -332,6 +409,7 @@
       ].filter((x) => x !== null);
       const url = `https://wa.me/${MF.wa}?text=${encodeURIComponent(lines.join('\n'))}`;
       sessionStorage.setItem('mf_last_wa', url);
+      sessionStorage.setItem('mf_last_no', order ? order.no : '');
       showDone(url);
       location.href = url;
     });
@@ -341,12 +419,15 @@
       $('[data-cart-full]').hidden = true;
       $('[data-cart-empty]').hidden = true;
       $('[data-reopen]').href = url;
+      const no = sessionStorage.getItem('mf_last_no');
+      $('[data-order-no]').hidden = !no;
+      $('[data-order-no]').textContent = no ? `${T('შეკვეთის ნომერი')}: №${no}` : '';
       window.scrollTo(0, 0);
     }
     $('[data-finish]').addEventListener('click', () => {
       cart = [];
       saveCart();
-      sessionStorage.removeItem('mf_last_wa');
+      ['mf_last_wa', 'mf_last_no', 'mf_order'].forEach((k) => sessionStorage.removeItem(k));
       $('[data-cart-done]').hidden = true;
       renderCart();
     });

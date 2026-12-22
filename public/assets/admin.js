@@ -1,4 +1,4 @@
-import { $, $$, esc, api, msg, CATS, uploadImage, topBar, bindLogout, requireLogin } from './admin-common.js?v=1';
+import { $, $$, esc, api, msg, CATS, uploadImage, topBar, bindLogout, requireLogin } from './admin-common.js?v=2';
 
 const app = $('#app');
 let products = [];
@@ -18,9 +18,12 @@ function view(active, inner) {
 }
 
 async function route() {
-  const h = location.hash || '#products';
+  const h = location.hash || '#orders';
   let m;
+  clearInterval(poll);
   try {
+    if (h === '#orders') return await listOrders();
+    if ((m = h.match(/^#order\/(\d+)$/))) return await editOrder(m[1]);
     if (h === '#products') return listProducts();
     if (h === '#new') return editProduct(null);
     if ((m = h.match(/^#product\/([\w-]+)$/))) return editProduct(m[1]);
@@ -33,6 +36,76 @@ async function route() {
     if (e.status === 401) return location.reload();
     msg(e.message, true);
   }
+}
+
+// ---------- orders ----------
+let poll;
+const STATUS = { new: 'ახალი', confirmed: 'დადასტურებულია', making: 'იკვრება', sent: 'გზაშია', done: 'დასრულებულია', cancelled: 'გაუქმებულია' };
+const statusName = (o, s = o.status) => (s === 'sent' && o.mode === 'pickup' ? 'მზადაა გასატანად' : STATUS[s]);
+const NEXT = { new: 'confirmed', confirmed: 'making', making: 'sent', sent: 'done' };
+const FILTERS = [['open', 'მიმდინარე'], ['new', 'ახალი'], ['today', 'დღევანდელი'], ['done', 'დასრულებული'], ['all', 'ყველა']];
+const dmy = (d) => d.split('-').reverse().join('.');
+const waNumber = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 9 && d[0] === '5' ? '995' + d : d; };
+
+async function listOrders() {
+  let f = sessionStorage.getItem('adm_of') || 'open';
+  view('orders', `<div data-orders><p class="loading">იტვირთება…</p></div>`);
+  const draw = async () => {
+    const { orders, sum } = await api('orders?f=' + f);
+    const box = $('[data-orders]');
+    if (!box) return;
+    document.title = (sum.fresh ? `(${sum.fresh}) ` : '') + 'შეკვეთები · monoflowers';
+    box.innerHTML = `<h1>შეკვეთები</h1>
+      <p class="muted">დღეს: <b>${sum.today || 0}</b> შეკვეთა, ${sum.today_sum || 0} ₾ · ახალი: <b>${sum.fresh || 0}</b></p>
+      <div class="chips" role="group" aria-label="ფილტრი">${FILTERS.map(([k, t]) => `<button type="button" class="chip${k === f ? ' on' : ''}" data-of="${k}" aria-pressed="${k === f}">${t}</button>`).join('')}</div>
+      <div class="list">${orders.map((o) => `<a class="item order-row" href="#order/${o.id}">
+        <div class="grow"><b>№${o.no} · ${esc(o.name || o.phone || 'უსახელო')}</b>
+        <small>${dmy(o.date)}, ${esc(o.time)} · ${o.mode === 'pickup' ? 'გატანა' : 'მიტანა'}</small>
+        <small>${o.items.map((i) => `${esc(i.name)} × ${i.qty}`).join(', ')}</small></div>
+        <div class="order-end"><span class="pill st-${o.status}">${statusName(o)}</span><b>${o.total} ₾</b></div></a>`).join('') || '<p class="muted">აქ შეკვეთა ჯერ არ არის.</p>'}</div>`;
+  };
+  await draw();
+  $('[data-orders]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-of]');
+    if (!b) return;
+    f = b.dataset.of;
+    sessionStorage.setItem('adm_of', f);
+    draw().catch((x) => msg(x.message, true));
+  });
+  poll = setInterval(() => { if (!document.hidden) draw().catch(() => {}); }, 30000);
+}
+
+async function editOrder(id) {
+  view('orders', '<p class="loading">იტვირთება…</p>');
+  let o = await api('orders/' + id);
+  const line = (k, v) => (v ? `<div class="o-line"><span class="muted">${k}</span><span>${v}</span></div>` : '');
+  const draw = () => {
+    const next = NEXT[o.status];
+    view('orders', `<a href="#orders" class="small">‹ შეკვეთები</a>
+    <div class="row" style="margin:8px 0 14px"><h1 class="grow" style="margin:0">შეკვეთა №${o.no}</h1><span class="pill st-${o.status}">${statusName(o)}</span></div>
+    <div class="card"><h2>${dmy(o.date)}, ${esc(o.time)} · ${o.mode === 'pickup' ? 'მაღაზიიდან გატანა' : 'მიტანა'}</h2>
+      ${line('მყიდველი', esc(o.name))}${line('ტელეფონი', o.phone && `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">${esc(o.phone)}</a>`)}
+      ${line('მისამართი', o.address && `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}" target="_blank" rel="noopener">${esc(o.address)}</a>`)}
+      ${line('მიმღების ტელეფონი', o.recipient && `<a href="tel:${esc(o.recipient.replace(/[^\d+]/g, ''))}">${esc(o.recipient)}</a>`)}
+      ${line('ბარათის ტექსტი', esc(o.card))}${line('შენიშვნა', esc(o.note))}${line('ენა', o.lang === 'ka' ? '' : o.lang.toUpperCase())}
+      ${o.phone ? `<a class="btn" href="https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(`გამარჯობა! monoflowers, შეკვეთა №${o.no}.`)}" target="_blank" rel="noopener">WhatsApp-ზე მიწერა</a>` : ''}</div>
+    <div class="card">${o.items.map((i) => `<div class="o-line"><span>${esc(i.name)} × ${i.qty}</span><span>${Math.round(i.price * i.qty * 100) / 100} ₾</span></div>`).join('')}
+      ${o.extras.map((x) => `<div class="o-line"><span>${esc(x.name)}</span><span>${x.price} ₾</span></div>`).join('')}
+      ${o.fee ? `<div class="o-line"><span>მიტანა</span><span>${o.fee} ₾</span></div>` : ''}<div class="o-line o-total"><b>სულ</b><b>${o.total} ₾</b></div></div>
+    <div class="card"><h2>სტატუსი</h2>${next ? `<button class="btn btn-p" style="width:100%;margin-bottom:10px" type="button" data-st="${next}">შემდეგი: ${statusName(o, next)}</button>` : ''}
+      <label class="f"><span>სხვა სტატუსი</span><select data-st-any>${Object.keys(STATUS).map((k) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${statusName(o, k)}</option>`).join('')}</select></label>
+      <p class="small muted">${o.history.map((h) => `${statusName(o, h.s)}: ${new Date(h.t).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`).join('<br>')}</p></div>
+    <div class="card"><label class="f"><span>შიდა ჩანაწერი <span class="muted">(მყიდველი ვერ ხედავს)</span></span><textarea rows="2" data-an>${esc(o.admin_note)}</textarea></label><button type="button" class="btn" data-an-save>შენახვა</button></div>`);
+    const set = async (body, ok) => { try { o = await api('orders/' + id, { method: 'PATCH', body }); dirty = false; draw(); msg(ok); } catch (x) { msg(x.message, true); } };
+    $('[data-st]')?.addEventListener('click', (e) => set({ status: e.target.dataset.st }, 'სტატუსი შეიცვალა'));
+    $('[data-st-any]').addEventListener('change', (e) => {
+      if (e.target.value === 'cancelled' && !confirm('გავაუქმო შეკვეთა?')) { e.target.value = o.status; return; }
+      set({ status: e.target.value }, 'სტატუსი შეიცვალა');
+    });
+    $('[data-an]').addEventListener('input', () => (dirty = true));
+    $('[data-an-save]').addEventListener('click', () => set({ admin_note: $('[data-an]').value }, 'შენახულია'));
+  };
+  draw();
 }
 
 // ---------- products ----------

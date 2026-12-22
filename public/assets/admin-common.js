@@ -50,7 +50,7 @@ export async function uploadImage(file, name) {
 }
 
 export function topBar(active) {
-  const tabs = [['#products', 'პროდუქცია', 'products'], ['#posts', 'ბლოგი', 'posts'], ['#settings', 'პარამეტრები', 'settings'], ['/admin/photos/', 'ფოტოების საცავი', 'photos']];
+  const tabs = [['#orders', 'შეკვეთები', 'orders'], ['#products', 'პროდუქცია', 'products'], ['#posts', 'ბლოგი', 'posts'], ['#settings', 'პარამეტრები', 'settings'], ['/admin/photos/', 'ფოტოების საცავი', 'photos']];
   return `<header class="top"><div class="top-in">
     <a href="/admin/"><img src="/logo.png" alt="monoflowers"></a>
     <nav class="tabs">${tabs.map(([h, t, k]) => `<a href="${k === 'photos' ? h : '/admin/' + h}" class="${k === active ? 'on' : ''}">${t}</a>`).join('')}</nav>

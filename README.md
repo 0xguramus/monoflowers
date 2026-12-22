@@ -9,10 +9,11 @@
 - `public/assets/` — CSS და ბრაუზერის JS (`site.js`, `admin.js`, `photos.js`).
 
 ## Cloudflare bindings
-- `DB` — D1 `monoflowers` (ცხრილები: products, posts, settings, photo_inbox)
+- `DB` — D1 `monoflowers` (ცხრილები: products, posts, settings, photo_inbox, orders, users და ანგარიშის ცხრილები; სქემა: `migrations/`)
 - `IMAGES` — R2 `monoflowers-images` (`products/…` საჯაროა `/img/products/…`-ით, `inbox/…` მხოლოდ ადმინისთვის)
 - `ADMIN_KV` — KV, შესვლის მცდელობების ლიმიტი
 - საიდუმლოები: `ADMIN_PASSWORD`, `SESSION_SECRET`
+- არასავალდებულო: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (Google-ით შესვლა), `CF_ACCOUNT_ID` + `CF_EMAIL_TOKEN` ან `RESEND_API_KEY` (წერილები), `CRON_SECRET` (`POST /api/cron/reminders`, დღეში ერთხელ)
 
 `/ml/*` (TinyCLIP მოდელი ყვავილის შესამოწმებლად ფოტოების საცავში) Cloudflare-ზე უკვე ატვირთული ფაილებია და ყოველ deploy-ს ჰეშით ემატება; რეპოში არ ინახება.
 

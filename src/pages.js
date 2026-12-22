@@ -309,7 +309,9 @@ export function cartPage(s) {
           <label><input type="radio" name="mode" value="delivery" checked><span>${t('მიტანა')} — ${gel(s.delivery_fee)}</span></label>
           <label><input type="radio" name="mode" value="pickup"><span>${t('მაღაზიიდან გატანა')}</span></label>
         </div>
+        <div class="saved" data-saved hidden></div>
         <label class="field" data-addr><span>${t('მიტანის მისამართი *')}</span><textarea name="address" rows="2" autocomplete="street-address" required></textarea></label>
+        <label class="check" data-save-addr hidden><input type="checkbox" name="save_address"><span>${t('მისამართის შენახვა ანგარიშში')}</span></label>
         <label class="field" data-recipient><span>${t('მიმღების ტელეფონი (თუ სხვაა)')}</span><input name="recipient" type="tel" inputmode="tel"></label>
         <p class="muted small" data-pickup hidden>${icon.pin} ${esc(s.address)}</p>
         <div class="two">
@@ -328,13 +330,14 @@ export function cartPage(s) {
         <div data-summary></div>
         <p class="error" data-error role="alert" hidden></p>
         <button class="btn btn-primary btn-lg btn-block" type="submit">${icon.wa} ${t('შეკვეთა WhatsApp-ით')}</button>
-        <p class="muted small">${t('შეკვეთა WhatsApp-ში მზა შეტყობინების სახით გაიხსნება. მარაგსა და გადახდას იქ დაგიდასტურებთ.')}</p>
+        <p class="muted small">${t('შეკვეთა WhatsApp-ში მზა შეტყობინების სახით გაიხსნება. მარაგსა და გადახდას იქ დაგიდასტურებთ.')} <a href="${u('/privacy/')}">${t('კონფიდენციალურობა')}</a></p>
         <button class="link-btn" type="button" data-clear>${t('კალათის გასუფთავება')}</button>
       </section>
     </form>
   </div>
   <div data-cart-done hidden class="empty-box done">
     <h2>${t('შეკვეთა WhatsApp-ში გაიხსნა')}</h2>
+    <p data-order-no hidden></p>
     <p>${t('გაგზავნე შეტყობინება და მალე დაგიკავშირდებით. თუ WhatsApp არ გაიხსნა, დაგვირეკე:')} <a href="${esc(phoneHref(s))}">${esc(s.phone)}</a>.</p>
     <a href="#" class="btn btn-ghost" data-reopen rel="noopener">${icon.wa} ${t('WhatsApp-ის ხელახლა გახსნა')}</a>
     <button class="btn btn-primary" type="button" data-finish>${t('კალათის გასუფთავება')}</button>
@@ -434,7 +437,7 @@ export function notFoundPage(s) {
 
 export async function sitemap(env) {
   const [products, posts] = await Promise.all([listProducts(env), listPosts(env)]);
-  const shared = ['/', '/catalog/', '/about/', '/contact/', ...Object.keys(CATEGORIES).map((c) => `/catalog/${c}/`), ...products.map((p) => `/products/${p.slug}/`)];
+  const shared = ['/', '/catalog/', '/about/', '/contact/', '/privacy/', ...Object.keys(CATEGORIES).map((c) => `/catalog/${c}/`), ...products.map((p) => `/products/${p.slug}/`)];
   const lastmod = Object.fromEntries(products.map((p) => [`/products/${p.slug}/`, String(p.updated_at || '').slice(0, 10)]));
   const loc = (l, u) => `${ORIGIN}${l === 'ka' ? '' : '/' + l}${u}`;
   const urls = [

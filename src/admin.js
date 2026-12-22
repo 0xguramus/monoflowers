@@ -1,25 +1,13 @@
 // Admin: password login (ADMIN_PASSWORD), signed cookie (SESSION_SECRET), JSON API on D1 + R2.
 import { json, slugify, CATEGORIES, esc } from './lib/util.js';
 import { toProduct, getSettings, DEFAULT_SITE } from './lib/data.js';
+import { hmac, safeEq, secretKey } from './lib/crypto.js';
+import { STATUSES, toOrder, setStatus, tbilisiDate } from './lib/orders.js';
 
 const COOKIE = 'mf_admin';
 const MAX_AGE = 30 * 24 * 3600;
-const enc = new TextEncoder();
-const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-async function hmac(secret, msg) {
-  const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return b64u(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
-}
-function safeEq(a, b) {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
 export const adminEnabled = (env) => !!env.ADMIN_PASSWORD;
-// Sessions are signed with SESSION_SECRET; without it, with a key derived from the password (changing the password signs everyone out).
-const key = (env) => (env.SESSION_SECRET && String(env.SESSION_SECRET).length >= 16 ? env.SESSION_SECRET : 'mf-session:' + env.ADMIN_PASSWORD);
+const key = secretKey;
 
 async function checkPassword(env, pw) {
   const [a, b] = await Promise.all([hmac(key(env), 'pw:' + pw), hmac(key(env), 'pw:' + env.ADMIN_PASSWORD)]);
@@ -63,9 +51,9 @@ const shell = (title, script) => `<!doctype html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/admin.css?v=2"></head>
+<link rel="stylesheet" href="/assets/admin.css?v=3"></head>
 <body><div id="app"><p class="loading">იტვირთება…</p></div>
-<script type="module" src="/assets/${script}?v=2"></script></body></html>`;
+<script type="module" src="/assets/${script}?v=3"></script></body></html>`;
 
 const pageHeaders = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin' };
 export const adminPage = () => new Response(shell('მართვის პანელი', 'admin.js'), { headers: pageHeaders });
@@ -172,6 +160,31 @@ export async function adminApi(req, env, path) {
   if (path === 'me') return json({ ok: true });
 
   let m;
+  // orders
+  if (path === 'orders' && method === 'GET') {
+    const f = new URL(req.url).searchParams.get('f') || 'open';
+    const where = { open: "status NOT IN ('done','cancelled')", new: "status = 'new'", today: 'date = ?1', done: "status IN ('done','cancelled')" }[f] || '1';
+    const st = env.DB.prepare(`SELECT * FROM orders WHERE ${where} ORDER BY ${f === 'done' || f === 'all' ? 'id DESC' : 'date, time, id'} LIMIT 200`);
+    const [{ results }, sum] = await Promise.all([
+      (f === 'today' ? st.bind(tbilisiDate()) : st).all(),
+      env.DB.prepare("SELECT sum(status='new') fresh, sum(status NOT IN ('done','cancelled')) open, sum(date=?1 AND status<>'cancelled') today, sum(CASE WHEN date=?1 AND status<>'cancelled' THEN total ELSE 0 END) today_sum FROM orders").bind(tbilisiDate()).first(),
+    ]);
+    return json({ orders: results.map(toOrder), sum });
+  }
+  if ((m = path.match(/^orders\/(\d+)$/))) {
+    const find = () => env.DB.prepare('SELECT * FROM orders WHERE id=?1').bind(Number(m[1])).first();
+    const row = await find();
+    if (!row) return bad('შეკვეთა ვერ მოიძებნა', 404);
+    if (method === 'PATCH') {
+      const b = await readBody(req);
+      if (b.status !== undefined) {
+        if (!STATUSES.includes(b.status)) return bad('სტატუსი არასწორია');
+        if (b.status !== row.status) await setStatus(env, row, b.status);
+      }
+      if (b.admin_note !== undefined) await env.DB.prepare("UPDATE orders SET admin_note=?2, updated_at=datetime('now') WHERE id=?1").bind(row.id, String(b.admin_note).trim().slice(0, 1000)).run();
+    }
+    return json(toOrder(await find()));
+  }
   // products
   if (path === 'products' && method === 'GET') {
     const { results } = await env.DB.prepare('SELECT * FROM products ORDER BY available DESC, COALESCE(sort_order, 9999), created_at DESC').all();

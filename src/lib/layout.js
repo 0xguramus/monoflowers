@@ -2,7 +2,7 @@ import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } fro
 import { isNew } from './data.js';
 import { LANGS, LANG_NAMES, OG_LOCALE, clientStrings } from './i18n.js';
 
-export const ASSET_V = '7';
+export const ASSET_V = '8';
 
 export const icon = {
   heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -19,6 +19,7 @@ export const icon = {
   pin: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
   moon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" class="i-moon"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   sun: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-3.6 3.6-5.6 7.2-5.6s6.4 2 7.2 5.6"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
@@ -62,7 +63,7 @@ const langLinks = (s, path, only) =>
     .map((l) => `<a href="${l === 'ka' ? '' : '/' + l}${only && l !== 'ka' ? '/' : path}" lang="${l}" hreflang="${l}"${l === s.lang ? ' aria-current="true"' : ''} aria-label="${LANG_NAMES[l]}">${LANGS[l]}</a>`)
     .join('');
 
-export function layout(s, { title, description = '', path = '/', body, image, jsonld, noindex = false, bodyClass = '', kaOnly = false }) {
+export function layout(s, { title, description = '', path = '/', body, image, jsonld, noindex = false, bodyClass = '', kaOnly = false, script = '' }) {
   const { t, u, lang } = s;
   const langs = langLinks(s, path, kaOnly);
   const alternates = noindex || kaOnly ? '' : Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${ORIGIN}${l === 'ka' ? '' : '/' + l}${esc(path)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${ORIGIN}${esc(path)}">`;
@@ -104,11 +105,12 @@ ${ld}
   <div class="wrap header-in">
     <details class="menu">
       <summary class="icon-btn" aria-label="${t('მენიუ')}">${icon.menu}</summary>
-      <nav class="menu-sheet" aria-label="${t('მენიუ')}">${nav}<a href="${u('/favorites/')}">${t('რჩეულები')}</a><a href="${u('/cart/')}">${t('კალათა')}</a><a href="${esc(waHref(s))}" rel="noopener">WhatsApp</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>${t('მუქი რეჟიმი')}</span></button></nav>
+      <nav class="menu-sheet" aria-label="${t('მენიუ')}">${nav}${s.accounts ? `<a href="${u('/account/')}">${t('ჩემი ანგარიში')}</a>` : ''}<a href="${u('/favorites/')}">${t('რჩეულები')}</a><a href="${u('/cart/')}">${t('კალათა')}</a><a href="${esc(waHref(s))}" rel="noopener">WhatsApp</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>${t('მუქი რეჟიმი')}</span></button></nav>
     </details>
     <a href="${u('/')}" class="logo"><img class="logo-d" src="/logo.png" alt="${esc(s.name)}" width="168" height="20"><img class="logo-l" src="/logo-light.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy"></a>
     <nav class="desk-nav" aria-label="${t('მთავარი')}">${nav}</nav>
     <div class="header-actions">
+      ${s.accounts ? `<a href="${u('/account/')}" class="icon-btn hide-sm" aria-label="${t('ჩემი ანგარიში')}">${icon.user}</a>` : ''}
       <a href="${u('/favorites/')}" class="icon-btn" aria-label="${t('რჩეულები')}">${icon.heart}<span class="count" data-fav-count hidden></span></a>
       <a href="${esc(waHref(s))}" class="icon-btn hide-sm" aria-label="WhatsApp" rel="noopener">${icon.wa}</a>
       <button type="button" class="icon-btn hide-sm" data-theme-toggle aria-label="${t('მუქი რეჟიმი')}">${icon.moon}${icon.sun}</button>
@@ -143,6 +145,8 @@ ${body}
       ${lang === 'ka' ? '<a href="/blog/">ბლოგი</a>' : ''}
       <a href="${u('/about/')}">${t('ჩვენ შესახებ')}</a>
       <a href="${u('/contact/')}">${t('კონტაქტი')}</a>
+      ${s.accounts ? `<a href="${u('/account/')}">${t('ჩემი ანგარიში')}</a>` : ''}
+      <a href="${u('/privacy/')}">${t('კონფიდენციალურობა')}</a>
       <span class="muted">${esc(s.hours)}</span>
     </div>
   </div>
@@ -155,7 +159,7 @@ ${body}
 </a>
 <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
 <script>window.MF=${JSON.stringify({ wa: s.whatsapp, fee: Number(s.delivery_fee) || 0, extras: s.extras || [], hours: s.hours, lang, t: clientStrings(lang) }).replace(/</g, '\\u003c')};</script>
-<script src="/assets/site.js?v=${ASSET_V}" defer></script>
+<script src="/assets/site.js?v=${ASSET_V}" defer></script>${script ? `\n<script src="/assets/${script}?v=${ASSET_V}" defer></script>` : ''}
 </body>
 </html>`;
 }

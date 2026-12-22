@@ -84,3 +84,19 @@ label.f > span { font-weight: 600; color: var(--text); }
   .top img { margin-right: 16px; }
   .top .spacer { margin-left: auto; }
 }
+
+/* orders */
+.order-row { text-decoration: none; color: inherit; padding: 12px 14px; align-items: flex-start; }
+.order-row small { display: block; overflow-wrap: anywhere; }
+.order-end { display: grid; gap: 6px; justify-items: end; flex: none; }
+.order-end b { white-space: nowrap; }
+.chip { min-height: 44px; }
+.pill { white-space: nowrap; }
+.pill.st-new { background: var(--red); color: #fff; }
+.pill.st-confirmed, .pill.st-making { background: #fdf0d2; color: #7a5200; }
+.pill.st-sent { background: var(--green-l); color: var(--green); }
+.pill.st-cancelled { background: #fbe8ee; color: var(--red); }
+.o-line { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.o-line > :last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.o-total { border: 0; font-size: 17px; }
+.card .o-line + .btn { margin-top: 14px; }

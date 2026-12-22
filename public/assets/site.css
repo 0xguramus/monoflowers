@@ -418,3 +418,30 @@ body.has-cartbar .buybar { display: none; }
 @media (min-width: 960px) { .buybar { display: none; } }
 @media (max-width: 639px) { .promo { padding: 16px; min-height: 0; } }
 @media (max-width: 959px) { body:not(.has-cartbar):has(.buybar) { padding-bottom: 76px; } }
+
+/* account */
+.auth { max-width: 420px; margin-bottom: 48px; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.code { letter-spacing: 0.4em; font-size: 22px !important; text-align: center; font-variant-numeric: tabular-nums; }
+.acc { margin-bottom: 36px; }
+.acc h2 { font-size: 19px; margin-bottom: 10px; }
+.acc-card { padding: 16px; border-radius: 16px; background: var(--surface); margin-bottom: 10px; }
+.acc-card p { margin: 4px 0 10px; }
+.acc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.btn-sm { min-height: 44px; padding: 0 14px; font-size: 14px; }
+.state { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--green-l); color: var(--link); }
+.state-done { background: var(--surface-2); color: var(--muted); }
+.state-cancelled { background: var(--save-bg); color: var(--sale); }
+.acc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.acc-row > div { min-width: 0; overflow-wrap: anywhere; }
+.acc-row b, .acc-row span { display: block; }
+.acc-row .link-btn { flex: none; min-height: 44px; }
+.acc-add summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--link); list-style: none; }
+.acc-add summary::-webkit-details-marker { display: none; }
+.acc-add .check { margin-bottom: 12px; padding: 10px 14px; }
+.acc-end { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.danger { color: var(--sale); }
+.saved { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; }
+.saved .chip { min-height: 44px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; display: block; }
+[data-save-addr] { margin-bottom: 12px; }

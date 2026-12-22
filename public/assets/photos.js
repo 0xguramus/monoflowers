@@ -1,4 +1,4 @@
-import { $, $$, esc, api, msg, shrink, topBar, bindLogout, requireLogin } from './admin-common.js?v=1';
+import { $, $$, esc, api, msg, shrink, topBar, bindLogout, requireLogin } from './admin-common.js?v=2';
 
 const app = $('#app');
 bindLogout();

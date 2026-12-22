@@ -1,6 +1,8 @@
 import { getSettings } from './lib/data.js';
 import { localizeSettings, LANGS } from './lib/i18n.js';
 import { homePage, catalogPage, productPage, cartPage, favoritesPage, blogPage, postPage, aboutPage, contactPage, notFoundPage, sitemap, productsJson } from './pages.js';
+import { customerApi, signInEnabled, googleAuth, unsubscribe } from './customer.js';
+import { accountPage, privacyPage } from './account.js';
 import { adminApi, adminPage, photosPage } from './admin.js';
 
 async function serveImage(req, env, key) {
@@ -51,6 +53,16 @@ async function handle(req, env, ctx) {
     }
   }
 
+  if (path !== '/api/products.json' && path.startsWith('/api/')) {
+    try {
+      return await customerApi(req, env, ctx, path.slice(5));
+    } catch (e) {
+      console.error(e);
+      return new Response('{"error":"server"}', { status: 500, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+  }
+  if (path === '/auth/google' || path === '/auth/google/callback') return googleAuth(req, env, path);
+  if (path === '/unsubscribe/') return unsubscribe(req, env);
   if (path.startsWith('/img/')) return serveImage(req, env, decodeURIComponent(path.slice(5)));
   if (path.startsWith('/ml/')) return serveModel(req, env, ctx, path);
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
@@ -75,11 +87,14 @@ async function handle(req, env, ctx) {
     if (path.startsWith('/blog/')) return Response.redirect(url.origin + path, 302); // the blog is in Georgian only
   }
   const s = localizeSettings(await getSettings(env), lang);
+  s.accounts = signInEnabled(env); // account links stay hidden until a sign-in method is configured
   if (path === '/') res = await homePage(env, s);
   else if (path === '/catalog/') res = await catalogPage(env, s, '');
   else if ((m = path.match(/^\/catalog\/([\w-]+)\/$/))) res = await catalogPage(env, s, m[1]);
   else if ((m = path.match(/^\/products\/([\w-]+)\/$/))) res = await productPage(env, s, m[1]);
   else if (path === '/cart/') res = cartPage(s);
+  else if (path === '/account/') res = accountPage(s);
+  else if (path === '/privacy/') res = privacyPage(s);
   else if (path === '/favorites/') res = favoritesPage(s);
   else if (path === '/blog/') res = await blogPage(env, s);
   else if ((m = path.match(/^\/blog\/([\w-]+)\/$/))) res = await postPage(env, s, m[1]);
