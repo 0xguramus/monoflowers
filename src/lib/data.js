@@ -1,4 +1,5 @@
 // Reads from the D1 database (binding DB). Tables: products, posts, settings, photo_inbox.
+import { parseOptions } from './options.js';
 
 export const DEFAULT_SITE = {
   name: 'monoflowers',
@@ -42,6 +43,7 @@ export const toProduct = (r) => ({
   sort_order: r.sort_order == null ? null : Number(r.sort_order),
   category: r.category,
   images: parseImages(r.images),
+  options: parseOptions(r.options),
   available: !!r.available,
   featured: !!r.featured,
   description: r.description || '',

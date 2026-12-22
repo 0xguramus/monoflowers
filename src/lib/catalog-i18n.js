@@ -1,3 +1,5 @@
+import { localizeOptions } from './options.js';
+
 // Display names and translations for products.
 // `was` is the name stored in the admin panel. As long as it is unchanged the names below are shown;
 // once a product is renamed in the admin panel, the admin name wins in every language.
@@ -94,11 +96,11 @@ const IDX = { en: 1, ru: 2 };
 export function localizeProduct(p, lang) {
   const x = PRODUCT_I18N[p.slug];
   const out = { ...p, name_admin: p.name, name_ka: p.name, colors: colorsOf(p.description) };
-  if (!x) return out;
-  if (p.name === x.was) {
+  if (x && p.name === x.was) {
     out.name_ka = x.ka;
     out.name = x[lang] || x.ka;
   }
-  if (IDX[lang] && p.description === x.d[0]) out.description = x.d[IDX[lang]];
+  if (x && IDX[lang] && p.description === x.d[0]) out.description = x.d[IDX[lang]];
+  out.options = localizeOptions(p.options, out, lang);
   return out;
 }

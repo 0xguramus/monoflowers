@@ -2,6 +2,7 @@
 import { json, html, ORIGIN } from './lib/util.js';
 import { listProducts, getSettings } from './lib/data.js';
 import { localizeProduct } from './lib/catalog-i18n.js';
+import { pickOption } from './lib/options.js';
 import { LANGS, translator } from './lib/i18n.js';
 import { hmac, sha256, randomToken, safeEq, secretKey } from './lib/crypto.js';
 import { mailEnabled, sendMail } from './lib/mail.js';
@@ -67,7 +68,9 @@ async function createOrder(req, env, ctx, b, user) {
     const qty = Math.min(99, Math.max(1, Math.floor(Number(i?.qty)) || 1));
     if (!p) return bad('stock', 409);
     const l = localizeProduct(p, lang);
-    items.push({ slug: p.slug, name: l.name_ka, shown: l.name, price: p.price, qty, img: p.images[0] || '' });
+    const o = pickOption(l, str(i.opt, 12));
+    if (!o) return bad('option', 409);
+    items.push({ slug: p.slug, ...(o.id && { opt: o.id }), name: o.name_ka, shown: o.name, price: o.price, qty, img: p.images[0] || '' });
   }
   if (!items.length) return bad('empty');
   const extras = [...new Set(Array.isArray(b.extras) ? b.extras : [])].map((i) => (s.extras || [])[Number(i)]).filter(Boolean).map((x) => ({ name: x.name, price: Number(x.price) || 0 }));

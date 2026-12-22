@@ -27,6 +27,13 @@
   let favs = new Set(load(FAVS, []));
   const cartCount = () => cart.reduce((a, i) => a + i.qty, 0);
   const cartSum = () => cart.reduce((a, i) => a + i.qty * i.price, 0);
+  // The same bouquet with another option (quantity or size) is another line in the cart.
+  const same = (a, b) => a.slug === b.slug && (a.opt || '') === (b.opt || '');
+  // A cart item with its current name and price; null when the chosen option no longer exists or has to be chosen.
+  const cartItem = (p, opt) => {
+    const o = p.options ? p.options.find((x) => x.id === opt) : opt ? null : p;
+    return o ? { slug: p.slug, opt: opt || '', name: o.name, ka: o.ka, price: o.price, img: p.img } : null;
+  };
   const saveCart = () => { save(CART, cart); paint(); };
 
   const SENT = ['mf_last_wa', 'mf_last_no', 'mf_order'];
@@ -40,7 +47,7 @@
   // atLeast: the "order" button makes sure the chosen quantity is in the cart, without adding it on top of what is there.
   function addToCart(item, qty = 1, atLeast = false) {
     startNewOrder();
-    const ex = cart.find((i) => i.slug === item.slug);
+    const ex = cart.find((i) => same(i, item));
     if (ex) ex.qty = atLeast ? Math.max(ex.qty, qty) : Math.min(99, ex.qty + qty);
     else cart.push({ ...item, qty });
     saveCart();
@@ -81,7 +88,7 @@
       const d = add.dataset;
       const qty = add.hasAttribute('data-with-qty') ? Number($('[data-qty-val]')?.textContent) || 1 : 1;
       const orderNow = add.hasAttribute('data-order-now');
-      addToCart({ slug: d.add, name: d.name, ka: d.ka, price: Number(d.price), img: d.img }, qty, orderNow);
+      addToCart({ slug: d.add, opt: d.opt || '', name: d.name, ka: d.ka, price: Number(d.price), img: d.img }, qty, orderNow);
       if (orderNow) return; // the link itself opens the order form
       add.classList.add('is-added');
       setTimeout(() => add.classList.remove('is-added'), 900);
@@ -97,6 +104,20 @@
       paint();
       toast(T(favs.has(s) ? 'დაემატა რჩეულებში' : 'ამოიშალა რჩეულებიდან'));
       if (herePath.startsWith('/favorites')) renderFavs();
+      return;
+    }
+    const pick = e.target.closest('[data-pick]');
+    if (pick) {
+      const d = pick.dataset;
+      const [price, old] = [Number(d.price), Number(d.old)];
+      const off = old > price ? Math.round((1 - price / old) * 100) : 0;
+      $$('[data-pick]').forEach((b) => b.setAttribute('aria-pressed', b === pick));
+      $$('.pdp-actions [data-add], [data-buybar] [data-add]').forEach((b) => Object.assign(b.dataset, { opt: d.pick, name: d.name, ka: d.ka, price: d.price }));
+      $('[data-price-now]').innerHTML = `<b>${gel(price)}</b>${off ? ` <s>${gel(old)}</s> <span class="save">-${off}%</span>` : ''}`;
+      const badge = $('[data-off]');
+      if (badge) { badge.hidden = !off; badge.textContent = `-${off}%`; }
+      const bar = $('[data-buybar]');
+      if (bar) { $('[data-bar-price]', bar).textContent = gel(price); $('[data-bar-name]', bar).textContent = d.name; }
       return;
     }
     const q = e.target.closest('[data-qty]');
@@ -203,8 +224,8 @@
       <a href="${pre}/products/${escH(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${escH(p.img)}" alt="" loading="lazy"></a>
       ${!p.available ? `<span class="badge badge-out">${T('ამოწურულია')}</span>` : off ? `<span class="badge">-${off}%</span>` : ''}
       <button class="icon-btn fav-btn" type="button" data-fav="${escH(p.slug)}" aria-pressed="true" aria-label="${T('რჩეულებიდან ამოღება')}">${heart}</button>
-      ${p.available ? `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-ka="${escH(p.ka)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="${T('კალათაში დამატება')}: ${escH(p.name)}">${plus}</button>` : ''}
-    </div><div class="card-body"><p class="price"><b>${gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p><h3 class="card-title"><a href="${pre}/products/${escH(p.slug)}/">${escH(p.name)}</a></h3></div></article>`;
+      ${!p.available ? '' : p.options ? `<a class="add-btn" href="${pre}/products/${escH(p.slug)}/" aria-label="${T('აირჩიე ვარიანტი')}: ${escH(p.name)}">${plus}</a>` : `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-ka="${escH(p.ka)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="${T('კალათაში დამატება')}: ${escH(p.name)}">${plus}</button>`}
+    </div><div class="card-body"><p class="price"><b>${p.options?.some((x) => x.price !== p.price) ? T('{p}-დან').replace('{p}', gel(p.price)) : gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p><h3 class="card-title"><a href="${pre}/products/${escH(p.slug)}/">${escH(p.name)}</a></h3></div></article>`;
       })
       .join('');
     paint();
@@ -221,7 +242,7 @@
     save(FAVS, merged);
     paint();
   }
-  window.MFshop = { T, pre, gel, escH, addToCart, toast, api, syncFavs, products };
+  window.MFshop = { T, pre, gel, escH, addToCart, cartItem, toast, api, syncFavs, products };
 
   // ---------- cart page ----------
   const form = $('[data-order]');
@@ -288,9 +309,9 @@
           (i, n) => `<li class="cart-item">
         <img src="${escH(i.img)}" alt="" width="64" height="80">
         <div class="ci-main">
-          <a class="ci-name" href="${pre}/products/${escH(i.slug)}/">${escH(i.name)}</a>
+          <a class="ci-name" href="${pre}/products/${escH(i.slug)}/${i.opt && !i.pick ? `?o=${escH(i.opt)}` : ''}">${escH(i.name)}</a>
           <span class="ci-price">${gel(i.price)}</span>
-          ${i.out ? `<div class="ci-warn">${T('ამოწურულია, შეკვეთაში არ ჩაიწერება')}</div>` : ''}
+          ${i.out ? `<div class="ci-warn">${i.pick ? `<a href="${pre}/products/${escH(i.slug)}/">${T('ეს ვარიანტი შეიცვალა, აირჩიე თავიდან')}</a>` : T('ამოწურულია, შეკვეთაში არ ჩაიწერება')}</div>` : ''}
           <div class="ci-ctrl"><div class="qty" role="group" aria-label="${T('რაოდენობა')}"><button type="button" data-ci="${n}" data-d="-1" aria-label="${T('შემცირება')}">${minus}</button><output>${i.qty}</output><button type="button" data-ci="${n}" data-d="1" aria-label="${T('გაზრდა')}">${plus}</button></div>
           <button type="button" class="ci-del" data-ci-del="${n}">${T('წაშლა')}</button></div>
         </div>
@@ -346,7 +367,10 @@
     const refresh = () => products().then((list) => {
       if (!list.length) return;
       const by = Object.fromEntries(list.map((p) => [p.slug, p]));
-      cart = cart.filter((i) => by[i.slug]).map((i) => ({ ...i, name: by[i.slug].name, ka: by[i.slug].ka, price: by[i.slug].price, img: by[i.slug].img, out: !by[i.slug].available }));
+      cart = cart.filter((i) => by[i.slug]).map((i) => {
+        const now = cartItem(by[i.slug], i.opt);
+        return { ...i, ...now, pick: !now && by[i.slug].available, out: !now || !by[i.slug].available };
+      });
       save(CART, cart);
       renderCart();
     });
@@ -376,7 +400,7 @@
       const ex = extras();
       // Save the order in the shop's panel first. If that fails for any technical reason, the WhatsApp order still goes through.
       const data = {
-        items: items.map((i) => ({ slug: i.slug, qty: i.qty })), extras: $$('input[name=extra]:checked', form).map((c) => Number(c.value)), mode: f.mode.value, lang: MF.lang,
+        items: items.map((i) => ({ slug: i.slug, opt: i.opt || undefined, qty: i.qty })), extras: $$('input[name=extra]:checked', form).map((c) => Number(c.value)), mode: f.mode.value, lang: MF.lang,
         name: f.name.value, phone: f.phone.value, address: f.address.value, recipient: f.recipient.value, date: f.date.value, time: f.time.value, card: f.card.value, note: f.note.value, save_address: f.save_address.checked,
       };
       const print = JSON.stringify(data);
@@ -391,17 +415,17 @@
       try {
         order = await Promise.race([api('orders', 'POST', { ...data, key: pending.key }), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]);
       } catch (x) {
-        if (x.message === 'stock') {
+        if (x.message === 'stock' || x.message === 'option') {
           sending = false;
           btn.disabled = false;
           productsP = null;
           refresh();
-          return setErr('ერთ-ერთი თაიგული ამოიწურა. გადახედე კალათას.');
+          return setErr(x.message === 'option' ? 'ერთ-ერთი ვარიანტი შეიცვალა. გადახედე კალათას.' : 'ერთ-ერთი თაიგული ამოიწურა. გადახედე კალათას.');
         }
       }
       sending = false;
       btn.disabled = false;
-      if (order) order.items.forEach((o) => { const i = items.find((y) => y.slug === o.slug); if (i) i.price = o.price; });
+      if (order) order.items.forEach((o) => { const i = items.find((y) => same(y, o)); if (i) i.price = o.price; });
       const total = order ? order.total : items.reduce((a, i) => a + i.price * i.qty, 0) + ex.reduce((a, x) => a + Number(x.price || 0), 0) + fee();
       const lines = [
         T('გამარჯობა! მინდა შეკვეთა monoflowers.ge-დან:'),

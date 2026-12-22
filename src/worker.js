@@ -91,7 +91,7 @@ async function handle(req, env, ctx) {
   if (path === '/') res = await homePage(env, s);
   else if (path === '/catalog/') res = await catalogPage(env, s, '');
   else if ((m = path.match(/^\/catalog\/([\w-]+)\/$/))) res = await catalogPage(env, s, m[1]);
-  else if ((m = path.match(/^\/products\/([\w-]+)\/$/))) res = await productPage(env, s, m[1]);
+  else if ((m = path.match(/^\/products\/([\w-]+)\/$/))) res = await productPage(env, s, m[1], url.searchParams.get('o'));
   else if (path === '/cart/') res = cartPage(s);
   else if (path === '/account/') res = accountPage(s);
   else if (path === '/privacy/') res = privacyPage(s);

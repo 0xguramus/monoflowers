@@ -134,7 +134,7 @@ async function listProducts() {
         .map(
           (p) => `<div class="item" data-open="${esc(p.slug)}" role="button" tabindex="0">
         ${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" loading="lazy">` : '<span class="ph"></span>'}
-        <div class="grow"><b>${esc(p.name)}</b><small>${p.price} ₾${p.old_price ? ` <s>${p.old_price} ₾</s>` : ''} · ${esc(CATS[p.category] || p.category)}${p.featured ? ' · რჩეული' : ''}</small></div>
+        <div class="grow"><b>${esc(p.name)}</b><small>${p.options ? `${range(p.options)} · ${p.options.items.length} ვარიანტი` : `${p.price} ₾${p.old_price ? ` <s>${p.old_price} ₾</s>` : ''}`} · ${esc(CATS[p.category] || p.category)}${p.featured ? ' · რჩეული' : ''}</small></div>
         <label class="check switch" title="მარაგშია" data-stop><input type="checkbox" data-avail="${esc(p.slug)}" ${p.available ? 'checked' : ''}><span class="small">მარაგში</span></label>
       </div>`,
         )
@@ -162,6 +162,58 @@ async function listProducts() {
     } catch (x) { cb.checked = !cb.checked; msg(x.message, true); }
   });
   draw();
+}
+
+const range = (o) => {
+  const all = o.items.map((x) => x.price);
+  const [a, b] = [Math.min(...all), Math.max(...all)];
+  return a === b ? `${a} ₾` : `${a}–${b} ₾`;
+};
+
+// Quantity or size options of a product. Rows of both kinds are kept while the form is open, so switching back loses nothing.
+const KINDS = { '': 'არ აქვს', count: 'რაოდენობა', size: 'ზომა' };
+const SIZE_NAMES = ['S', 'M', 'L', 'XL', 'XXL'];
+function optionsEditor(options, onKind) {
+  const box = document.createElement('div');
+  let kind = options?.kind || '';
+  const rows = { count: [], size: [] };
+  const load = (o) => { if (o) rows[o.kind] = o.items.map((x) => ({ ...x })); };
+  load(options);
+  const blank = () => ({ label: kind === 'size' ? SIZE_NAMES.find((s) => !rows.size.some((x) => x.label.toUpperCase() === s)) || '' : '', price: '', old_price: '' });
+  const field = (i, k, label, attrs) => `<label class="f"><span>${label}</span><input data-o="${i}" data-k="${k}" value="${esc(rows[kind][i][k] ?? '')}" ${attrs}></label>`;
+  const money = 'type="number" step="0.01" min="0" inputmode="decimal"';
+  const draw = () => {
+    const list = rows[kind] || [];
+    box.innerHTML = `<div class="chips" role="group" aria-label="ვარიანტები">${Object.entries(KINDS).map(([k, t]) => `<button type="button" class="chip${k === kind ? ' on' : ''}" data-kind="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div>
+      ${kind ? '' : '<p class="small muted" style="margin:0">თუ თაიგულს რამდენიმე რაოდენობა ან ზომა აქვს, აირჩიე აქ და თითოეულს თავისი ფასი მიუთითე.</p>'}
+      ${list.map((x, i) => `<div class="sub opt">
+        ${field(i, 'label', kind === 'count' ? 'რამდენი' : 'ზომა', kind === 'count' ? 'type="number" step="1" min="1" max="9999" inputmode="numeric"' : 'maxlength="16"')}
+        ${field(i, 'price', 'ფასი, ₾', money)}${field(i, 'old_price', 'ძველი, ₾', money)}
+        <div class="row"><button type="button" class="btn btn-s" data-om="${i}" data-d="-1" aria-label="ზემოთ" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn btn-s" data-om="${i}" data-d="1" aria-label="ქვემოთ" ${i < list.length - 1 ? '' : 'disabled'}>↓</button><span class="grow"></span><button type="button" class="btn btn-s btn-d" data-or="${i}">წაშლა</button></div>
+      </div>`).join('')}
+      ${kind && list.length < 12 ? '<button type="button" class="btn btn-s" style="min-height:44px" data-oa>+ ვარიანტი</button>' : ''}
+      ${kind ? '<p class="small muted" style="margin:10px 0 0">მყიდველი ვარიანტებს ამ რიგით დაინახავს. კატალოგში ყველაზე დაბალი ფასი გამოჩნდება.</p>' : ''}`;
+    onKind(kind);
+  };
+  box.addEventListener('input', (e) => { const d = e.target.dataset; if (d.o) rows[kind][+d.o][d.k] = e.target.value; });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    const list = rows[kind];
+    if (d.kind !== undefined) {
+      if (d.kind === kind) return;
+      kind = d.kind;
+      if (kind && !rows[kind].length) for (let i = 0; i < 3; i++) rows[kind].push(blank());
+    } else if (d.om) { const i = +d.om, j = i + +d.d; [list[i], list[j]] = [list[j], list[i]]; }
+    else if (d.or) list.splice(+d.or, 1);
+    else if ('oa' in d) list.push(blank());
+    dirty = true;
+    draw();
+    if ('oa' in d) $(`[data-o="${list.length - 1}"][data-k="${list.at(-1).label ? 'price' : 'label'}"]`, box).focus();
+  });
+  draw();
+  return { box, value: () => (kind ? { kind, items: rows[kind] } : null), saved: (o) => { load(o); draw(); } };
 }
 
 function imagesEditor(images, name) {
@@ -208,7 +260,7 @@ async function editProduct(slug) {
     <form data-form>
       <div class="card">
         <label class="f"><span>სახელი</span><input name="name" required value="${esc(p.name)}"></label>
-        <div class="two">
+        <div class="two" data-one-price>
           <label class="f"><span>ფასი, ₾</span><input name="price" type="number" step="0.01" min="0" inputmode="decimal" required value="${esc(p.price)}"></label>
           <label class="f"><span>ძველი ფასი, ₾ <span class="muted">(ფასდაკლებისთვის)</span></span><input name="old_price" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(p.old_price ?? '')}"></label>
         </div>
@@ -221,6 +273,7 @@ async function editProduct(slug) {
           <label class="check"><input type="checkbox" name="featured" ${p.featured ? 'checked' : ''}> რჩეული</label>
         </div>
       </div>
+      <div class="card"><h2>რაოდენობა ან ზომა</h2><div data-opts></div></div>
       <div class="card"><h2>ფოტოები</h2><div data-imgs></div></div>
       <div class="card">
         <label class="f"><span>მოკლე აღწერა</span><textarea name="description" rows="2">${esc(p.description)}</textarea></label>
@@ -232,17 +285,25 @@ async function editProduct(slug) {
   );
   const form = $('[data-form]');
   $('[data-imgs]').appendChild(imagesEditor(images, () => form.name.value || slug || 'photo'));
+  // with options every price is set there, so the single price is hidden (and not required)
+  const options = optionsEditor(p.options, (kind) => {
+    $('[data-one-price]').hidden = !!kind;
+    form.elements.price.required = !kind;
+  });
+  $('[data-opts]').appendChild(options.box);
   form.addEventListener('input', () => (dirty = true));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = form.elements;
-    const body = { name: f.name.value, price: f.price.value, old_price: f.old_price.value, category: f.category.value, sort_order: f.sort_order.value, available: f.available.checked, featured: f.featured.checked, description: f.description.value, body: f.body.value, images };
+    const body = { options: options.value(), name: f.name.value, price: f.price.value, old_price: f.old_price.value, category: f.category.value, sort_order: f.sort_order.value, available: f.available.checked, featured: f.featured.checked, description: f.description.value, body: f.body.value, images };
     $('[data-save]').disabled = true;
     try {
       const saved = slug ? await api('products/' + slug, { method: 'PUT', body }) : await api('products', { method: 'POST', body });
       const i = products.findIndex((x) => x.slug === saved.slug);
       i >= 0 ? (products[i] = saved) : products.unshift(saved);
       dirty = false;
+      options.saved(saved.options);
+      if (saved.options) { f.price.value = saved.price; f.old_price.value = saved.old_price ?? ''; }
       msg('შენახულია');
       if (!slug) location.hash = '#product/' + saved.slug;
     } catch (x) { msg(x.message, true); }
