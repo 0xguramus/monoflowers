@@ -1,0 +1,209 @@
+// Interface language. Georgian is the source text and the default; /en/ and /ru/ are translations.
+export const LANGS = { ka: 'KA', en: 'EN', ru: 'RU' };
+export const LANG_NAMES = { ka: 'ქართული', en: 'English', ru: 'Русский' };
+export const OG_LOCALE = { ka: 'ka_GE', en: 'en_US', ru: 'ru_RU' };
+
+const D = {
+  // header, footer, navigation
+  'მთავარ შინაარსზე გადასვლა': ['Skip to main content', 'Перейти к содержимому'],
+  'მიტანა თბილისის მასშტაბით': ['Delivery across Tbilisi', 'Доставка по Тбилиси'],
+  'მენიუ': ['Menu', 'Меню'],
+  'ენა': ['Language', 'Язык'],
+  'მთავარი': ['Home', 'Главная'],
+  'ნავიგაცია': ['Breadcrumbs', 'Навигация'],
+  'კატალოგი': ['Catalogue', 'Каталог'],
+  'ბლოგი': ['Blog', 'Блог'],
+  'ჩვენ შესახებ': ['About us', 'О нас'],
+  'კონტაქტი': ['Contact', 'Контакты'],
+  'რჩეულები': ['Favourites', 'Избранное'],
+  'კალათა': ['Cart', 'Корзина'],
+  'მუქი რეჟიმი': ['Dark mode', 'Тёмная тема'],
+  'ღია რეჟიმი': ['Light mode', 'Светлая тема'],
+  'მაღაზია': ['Shop', 'Магазин'],
+  'ინფორმაცია': ['Information', 'Информация'],
+  'თბილისი, საქართველო': ['Tbilisi, Georgia', 'Тбилиси, Грузия'],
+  'შეკვეთის გაფორმება': ['Checkout', 'Оформить заказ'],
+  // categories
+  'წითელი ვარდები': ['Red roses', 'Красные розы'],
+  'სპრეი ვარდები': ['Spray roses', 'Кустовые розы'],
+  'ვარდები': ['Roses', 'Розы'],
+  'შერეული ყვავილები': ['Mixed flowers', 'Смешанные букеты'],
+  'ყველა': ['All', 'Все'],
+  'ყველა თაიგული': ['All bouquets', 'Все букеты'],
+  // cards
+  'ამოწურულია': ['Sold out', 'Нет в наличии'],
+  'ახალი': ['New', 'Новинка'],
+  'რჩეულებში დამატება': ['Add to favourites', 'Добавить в избранное'],
+  'რჩეულებიდან ამოღება': ['Remove from favourites', 'Убрать из избранного'],
+  'კალათაში დამატება': ['Add to cart', 'В корзину'],
+  // home + catalogue
+  'ცოცხალი ყვავილები და თაიგულები თბილისში': ['Fresh flowers and bouquets in Tbilisi', 'Живые цветы и букеты в Тбилиси'],
+  'შეთავაზებები': ['Highlights', 'Предложения'],
+  'კატეგორიები': ['Categories', 'Категории'],
+  'ნახვა': ['View', 'Смотреть'],
+  'ყველას ნახვა': ['See all', 'Смотреть все'],
+  'ყველა თაიგულის ნახვა': ['See all bouquets', 'Смотреть все букеты'],
+  'ძებნა': ['Search', 'Поиск'],
+  'მოძებნე თაიგული ან ყვავილი': ['Search for a bouquet or flower', 'Найти букет или цветок'],
+  'ახალი წელი ყვავილებით': ['New Year in flowers', 'Новый год с цветами'],
+  'აჩუქე საყვარელ ადამიანს ხელით შეკრული თაიგული.': ['Give someone you love a hand-tied bouquet.', 'Подарите близким букет, собранный вручную.'],
+  'გილოცავთ დამდეგს': ['Season’s greetings', 'С наступающим'],
+  'საახალწლო თაიგულები': ['New Year bouquets', 'Новогодние букеты'],
+  'ჩვენი რჩევა': ['Our picks', 'Мы рекомендуем'],
+  '100 ₾-მდე': ['Under 100 ₾', 'До 100 ₾'],
+  'ფილტრები': ['Filters', 'Фильтры'],
+  'ფასდაკლება': ['On sale', 'Со скидкой'],
+  'დალაგება': ['Sort', 'Сортировка'],
+  'რეკომენდებული': ['Recommended', 'Рекомендуемые'],
+  'ჯერ იაფი': ['Price: low to high', 'Сначала дешёвые'],
+  'ჯერ ძვირი': ['Price: high to low', 'Сначала дорогие'],
+  'ჯერ ახალი': ['Newest first', 'Сначала новые'],
+  'მარაგშია': ['In stock', 'В наличии'],
+  'ახლა ამოწურულია': ['Currently sold out', 'Сейчас нет в наличии'],
+  'მოგვწერე და მსგავსს შეგიკრავთ.': ['Message us and we will make a similar one.', 'Напишите нам, и мы соберём похожий.'],
+  'ასეთი თაიგული ვერ ვიპოვეთ.': ['We could not find a bouquet like that.', 'Такой букет не нашёлся.'],
+  'მოგვწერე, შეგიკრავთ': ['Message us, we will make it', 'Напишите, мы соберём'],
+  'რატომ ჩვენ': ['Why us', 'Почему мы'],
+  'ხელით შეკრული': ['Hand-tied', 'Собрано вручную'],
+  'ყოველ თაიგულს ვაკის მაღაზიაში ვკრავთ.': ['Every bouquet is made in our Vake shop.', 'Каждый букет собираем в магазине в Ваке.'],
+  'მიტანა': ['Delivery', 'Доставка'],
+  'თბილისის მასშტაბით': ['Across Tbilisi', 'По всему Тбилиси'],
+  'შეკვეთა WhatsApp-ით': ['Order on WhatsApp', 'Заказать в WhatsApp'],
+  'კალათიდან ერთი შეხებით.': ['One tap from your cart.', 'Одним нажатием из корзины.'],
+  'გინდა, შენთვის ცალკე შევკრათ?': ['Want something made just for you?', 'Хотите букет по своему вкусу?'],
+  'მოგვწერე ფერები, ყვავილები და ბიუჯეტი.': ['Tell us the colours, flowers and budget.', 'Напишите цвета, цветы и бюджет.'],
+  'მოგვწერე WhatsApp-ზე': ['Message us on WhatsApp', 'Написать в WhatsApp'],
+  'გამარჯობა! მინდა თაიგულის შეკვეთა ინდივიდუალურად.': ['Hello! I would like to order a custom bouquet.', 'Здравствуйте! Хочу заказать индивидуальный букет.'],
+  'თაიგულები ვაკის მაღაზიიდან, მიტანა თბილისში, შეკვეთა WhatsApp-ით.': ['Bouquets from our Vake shop, delivery in Tbilisi, order on WhatsApp.', 'Букеты из магазина в Ваке, доставка по Тбилиси, заказ в WhatsApp.'],
+  'მიტანა თბილისში, შეკვეთა WhatsApp-ით.': ['Delivery in Tbilisi, order on WhatsApp.', 'Доставка по Тбилиси, заказ в WhatsApp.'],
+  // product page
+  'გაზიარება': ['Share', 'Поделиться'],
+  'რაოდენობა': ['Quantity', 'Количество'],
+  'შემცირება': ['Decrease', 'Уменьшить'],
+  'გაზრდა': ['Increase', 'Увеличить'],
+  'ეს თაიგული ახლა ამოწურულია. მოგვწერე და მსგავსს შეგიკრავთ.': ['This bouquet is sold out right now. Message us and we will make a similar one.', 'Этого букета сейчас нет. Напишите нам, и мы соберём похожий.'],
+  'მიტანა თბილისში': ['Delivery in Tbilisi', 'Доставка по Тбилиси'],
+  'გატანა მაღაზიიდან': ['Pick-up from the shop', 'Самовывоз из магазина'],
+  'შეიძლება მოგეწონოს': ['You may also like', 'Вам может понравиться'],
+  'ფოტო': ['photo', 'фото'],
+  'გამარჯობა! მინდა შევუკვეთო': ['Hello! I would like to order', 'Здравствуйте! Хочу заказать'],
+  'გამარჯობა! მაინტერესებს მსგავსი თაიგული:': ['Hello! I am interested in a bouquet like', 'Здравствуйте! Интересует похожий букет:'],
+  // cart
+  'კალათა და შეკვეთა': ['Cart and checkout', 'Корзина и заказ'],
+  'ყიდვების გაგრძელება': ['Continue shopping', 'Продолжить покупки'],
+  'კალათა ცარიელია.': ['Your cart is empty.', 'Корзина пуста.'],
+  'კატალოგის ნახვა': ['View catalogue', 'Смотреть каталог'],
+  'შენი მონაცემები': ['Your details', 'Ваши данные'],
+  'სახელი': ['Name', 'Имя'],
+  'ტელეფონის ნომერი *': ['Phone number *', 'Номер телефона *'],
+  'მიტანა თუ გატანა': ['Delivery or pick-up', 'Доставка или самовывоз'],
+  'მაღაზიიდან გატანა': ['Pick up from the shop', 'Забрать из магазина'],
+  'მიტანის მისამართი *': ['Delivery address *', 'Адрес доставки *'],
+  'მიმღების ტელეფონი (თუ სხვაა)': ['Recipient’s phone (if different)', 'Телефон получателя (если другой)'],
+  'თარიღი *': ['Date *', 'Дата *'],
+  'დრო *': ['Time *', 'Время *'],
+  'აირჩიე დრო': ['Choose a time', 'Выберите время'],
+  'დაამატე საჩუქარი': ['Add a gift', 'Добавьте подарок'],
+  'დამატებით': ['Extras', 'Дополнительно'],
+  'ბარათის ტექსტი (არასავალდებულო)': ['Card message (optional)', 'Текст открытки (необязательно)'],
+  'შენიშვნა (არასავალდებულო)': ['Note (optional)', 'Примечание (необязательно)'],
+  'შენი შეკვეთა': ['Your order', 'Ваш заказ'],
+  'შეკვეთა WhatsApp-ში მზა შეტყობინების სახით გაიხსნება. მარაგსა და გადახდას იქ დაგიდასტურებთ.': ['Your order opens in WhatsApp as a ready message. We confirm stock and payment there.', 'Заказ откроется в WhatsApp готовым сообщением. Наличие и оплату подтвердим там.'],
+  'კალათის გასუფთავება': ['Empty the cart', 'Очистить корзину'],
+  'შეკვეთა WhatsApp-ში გაიხსნა': ['Your order is open in WhatsApp', 'Заказ открыт в WhatsApp'],
+  'გაგზავნე შეტყობინება და მალე დაგიკავშირდებით. თუ WhatsApp არ გაიხსნა, დაგვირეკე:': ['Send the message and we will get back to you soon. If WhatsApp did not open, call us:', 'Отправьте сообщение, и мы скоро свяжемся с вами. Если WhatsApp не открылся, позвоните:'],
+  'WhatsApp-ის ხელახლა გახსნა': ['Open WhatsApp again', 'Открыть WhatsApp ещё раз'],
+  // favourites, about, contact, 404
+  'რჩეულები ჯერ ცარიელია. გულის ნიშანზე შეხებით შეინახე თაიგულები, რომლებიც მოგეწონა.': ['No favourites yet. Tap the heart to save the bouquets you like.', 'Здесь пока пусто. Нажмите на сердечко, чтобы сохранить понравившиеся букеты.'],
+  'ყოველ თაიგულს ახალი ყვავილებისგან ვკრავთ.': ['We make every bouquet from fresh flowers.', 'Каждый букет собираем из свежих цветов.'],
+  'ყველაზე სწრაფი გზა შეკვეთისთვის': ['The fastest way to order', 'Самый быстрый способ заказать'],
+  'მისამართი': ['Address', 'Адрес'],
+  'ელფოსტა': ['Email', 'Эл. почта'],
+  'გამარჯობა!': ['Hello!', 'Здравствуйте!'],
+  'გვერდი ვერ მოიძებნა': ['Page not found', 'Страница не найдена'],
+  'შეიძლება ბმული შეიცვალა ან თაიგული აღარ არის კატალოგში.': ['The link may have changed, or the bouquet is no longer in the catalogue.', 'Возможно, ссылка изменилась или букета больше нет в каталоге.'],
+  // texts that live in the admin settings (translated while they stay as they are)
+  'ცოცხალი ყვავილები სიყვარულით შეკრული': ['Fresh flowers, tied with love', 'Живые цветы, собранные с любовью'],
+  'თბილისი, ვაკე, ი. აბაშიძის ქ. 22': ['22 I. Abashidze St., Vake, Tbilisi', 'Тбилиси, Ваке, ул. И. Абашидзе, 22'],
+  'monoflowers თბილისის ყვავილების მაღაზიაა. ყოველ თაიგულს ხელით ვკრავთ ახალი, ხარისხიანი ყვავილებისგან. მიწოდება თბილისის მასშტაბით.': ['monoflowers is a flower shop in Tbilisi. We tie every bouquet by hand from fresh, quality flowers. Delivery across Tbilisi.', 'monoflowers — цветочный магазин в Тбилиси. Каждый букет собираем вручную из свежих, качественных цветов. Доставка по всему Тбилиси.'],
+  'მინის ვაზა': ['Glass vase', 'Стеклянная ваза'],
+  'შოკოლადის ყუთი': ['Box of chocolates', 'Коробка шоколада'],
+  'სათამაშო დათუნი': ['Teddy bear', 'Плюшевый мишка'],
+  'ბუშტი': ['Balloon', 'Воздушный шар'],
+  'სიყვარული ყვავილების ენით': ['Love in the language of flowers', 'Любовь на языке цветов'],
+  'ყოველ თაიგულს ხელით ვკრავთ ჩვენს მაღაზიაში, ვაკეში.': ['We tie every bouquet by hand in our Vake shop.', 'Каждый букет собираем вручную в магазине в Ваке.'],
+  'კლასიკური თაიგულები ნებისმიერი განსაკუთრებული დღისთვის.': ['Classic bouquets for any special day.', 'Классические букеты для любого особенного дня.'],
+  '5 ვარდიდან 101 ვარდამდე': ['From 5 to 101 roses', 'От 5 до 101 розы'],
+  'შეუკვეთე მარტივად': ['Order easily', 'Закажите легко'],
+  'დაამატე კალათაში და შეკვეთა WhatsApp-ით გაგვიგზავნე.': ['Add to cart and send your order on WhatsApp.', 'Добавьте в корзину и отправьте заказ в WhatsApp.'],
+  'მიტანა — 15 ₾ · ვაკე, ი. აბაშიძის ქ. 22': ['Delivery 15 ₾ · 22 I. Abashidze St., Vake', 'Доставка 15 ₾ · Ваке, ул. И. Абашидзе, 22'],
+  'შეკვეთა': ['Order', 'Заказать'],
+};
+
+// Strings used by public/assets/site.js
+const CLIENT = [
+  'რჩეულებიდან ამოღება', 'რჩეულებში დამატება', 'კალათაში დამატება', 'ამოწურულია', 'აირჩიე დრო', 'შემცირება', 'გაზრდა', 'რაოდენობა', 'გატანა მაღაზიიდან', 'მიტანა', 'მუქი რეჟიმი', 'ღია რეჟიმი',
+];
+const CLIENT_ONLY = {
+  'კალათაშია': ['is in your cart', 'в корзине'],
+  'დაემატა რჩეულებში': ['Added to favourites', 'Добавлено в избранное'],
+  'ამოიშალა რჩეულებიდან': ['Removed from favourites', 'Удалено из избранного'],
+  'ბმული დაკოპირდა': ['Link copied', 'Ссылка скопирована'],
+  'ამ დღეს თავისუფალი დრო აღარ არის': ['No time slots left on this day', 'На этот день времени больше нет'],
+  'ამოწურულია, შეკვეთაში არ ჩაიწერება': ['Sold out, will not be included in the order', 'Нет в наличии, в заказ не войдёт'],
+  'წაშლა': ['Remove', 'Удалить'],
+  'მიტანის საფასური': ['Delivery fee', 'Стоимость доставки'],
+  'სულ': ['Total', 'Итого'],
+  'კალათა გასუფთავდეს?': ['Empty the cart?', 'Очистить корзину?'],
+  'კალათაში შესაკვეთი თაიგული არ არის.': ['There is nothing to order in your cart.', 'В корзине нет букетов для заказа.'],
+  'მიუთითე ტელეფონის ნომერი.': ['Enter your phone number.', 'Укажите номер телефона.'],
+  'მიუთითე მიტანის მისამართი.': ['Enter the delivery address.', 'Укажите адрес доставки.'],
+  'აირჩიე თარიღი.': ['Choose a date.', 'Выберите дату.'],
+  'აირჩიე დრო.': ['Choose a time.', 'Выберите время.'],
+  'გამარჯობა! მინდა შეკვეთა monoflowers.ge-დან:': ['Hello! I would like to order from monoflowers.ge:', 'Здравствуйте! Хочу сделать заказ на monoflowers.ge:'],
+  'სახელი': ['Name', 'Имя'],
+  'ტელეფონი': ['Phone', 'Телефон'],
+  'მივალ მაღაზიაში': ['I will come to the shop', 'Приду в магазин'],
+  'მისამართი': ['Address', 'Адрес'],
+  'მიმღების ტელეფონი': ['Recipient’s phone', 'Телефон получателя'],
+  'თარიღი და დრო': ['Date and time', 'Дата и время'],
+  'ბარათის ტექსტი': ['Card message', 'Текст открытки'],
+  'შენიშვნა': ['Note', 'Примечание'],
+};
+
+const COL = { en: 0, ru: 1 };
+export const missing = new Set();
+
+export function translator(lang) {
+  if (!(lang in COL)) return (x) => x;
+  const c = COL[lang];
+  return (x) => {
+    const hit = D[x];
+    if (hit) return hit[c];
+    missing.add(x);
+    return x;
+  };
+}
+
+export function clientStrings(lang) {
+  if (!(lang in COL)) return {};
+  const c = COL[lang];
+  return Object.fromEntries([...CLIENT.map((k) => [k, D[k][c]]), ...Object.entries(CLIENT_ONLY).map(([k, v]) => [k, v[c]])]);
+}
+
+const DAILY = { en: 'Every day', ru: 'Ежедневно' };
+
+// Settings with a language attached: s.t(text) translates, s.u(path) adds the /en or /ru prefix.
+export function localizeSettings(s, lang) {
+  const t = translator(lang);
+  const pre = lang === 'ka' ? '' : '/' + lang;
+  const out = { ...s, lang, t, u: (p) => (p.startsWith('/') && !p.startsWith('/img/') ? pre + p : p) };
+  if (lang === 'ka') return out;
+  const tx = (v) => (v ? t(String(v)) : v);
+  const hours = (v) => String(v || '').replace('ყოველდღე', DAILY[lang]);
+  for (const k of ['tagline', 'address', 'about', 'delivery_note']) out[k] = tx(s[k]);
+  out.hours = hours(s.hours);
+  out.extras = (s.extras || []).map((x) => ({ ...x, name: tx(x.name) }));
+  out.slides = (s.slides || []).map((x) => ({ ...x, title: tx(x.title), subtitle: tx(x.subtitle), note: /ყოველდღე/.test(x.note || '') ? hours(x.note) : tx(x.note), button_text: tx(x.button_text) }));
+  return out;
+}

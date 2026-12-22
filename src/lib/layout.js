@@ -1,7 +1,8 @@
 import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } from './util.js';
 import { isNew } from './data.js';
+import { LANGS, LANG_NAMES, OG_LOCALE, clientStrings } from './i18n.js';
 
-export const ASSET_V = '4';
+export const ASSET_V = '5';
 
 export const icon = {
   heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -23,60 +24,70 @@ export const icon = {
 
 export const img = (p) => p.images[0] || '/logo-square.jpg';
 
-export function card(p, { eager = false } = {}) {
+export function card(s, p, { eager = false } = {}) {
+  const { t, u } = s;
   const off = discount(p);
   const badge = !p.available
-    ? '<span class="badge badge-out">ამოწურულია</span>'
+    ? `<span class="badge badge-out">${t('ამოწურულია')}</span>`
     : off
       ? `<span class="badge">-${off}%</span>`
       : isNew(p)
-        ? '<span class="badge badge-new">ახალი</span>'
+        ? `<span class="badge badge-new">${t('ახალი')}</span>`
         : '';
-  const data = `data-slug="${esc(p.slug)}" data-name="${esc(p.name.toLowerCase())}" data-price="${p.price}" data-avail="${p.available ? 1 : 0}" data-created="${esc(p.created_at || '')}" data-cat="${esc(p.category)}"`;
+  const data = `data-slug="${esc(p.slug)}" data-name="${esc([...new Set([p.name, p.name_ka, p.name_admin, p.description])].join(' ').toLowerCase())}" data-price="${p.price}" data-avail="${p.available ? 1 : 0}" data-sale="${off ? 1 : 0}" data-created="${esc(p.created_at || '')}" data-cat="${esc(p.category)}"`;
   return `<article class="card${p.available ? '' : ' is-out'}" ${data}>
   <div class="card-media">
-    <a href="/products/${esc(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${esc(img(p))}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="400" height="500"></a>
+    <a href="${u(`/products/${esc(p.slug)}/`)}" class="card-img" tabindex="-1" aria-hidden="true"><img src="${esc(img(p))}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="400" height="400"></a>
     ${badge}
-    <button class="icon-btn fav-btn" type="button" data-fav="${esc(p.slug)}" aria-label="რჩეულებში დამატება" aria-pressed="false">${icon.heart}</button>
-    ${p.available ? `<button class="add-btn" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-price="${p.price}" data-img="${esc(img(p))}" aria-label="კალათაში დამატება: ${esc(p.name)}">${icon.plus}</button>` : ''}
+    <button class="icon-btn fav-btn" type="button" data-fav="${esc(p.slug)}" aria-label="${t('რჩეულებში დამატება')}" aria-pressed="false">${icon.heart}</button>
+    ${p.available ? `<button class="add-btn" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" aria-label="${t('კალათაში დამატება')}: ${esc(p.name)}">${icon.plus}</button>` : ''}
   </div>
   <div class="card-body">
     <p class="price"><b>${gel(p.price)}</b>${p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s>` : ''}</p>
-    <h3 class="card-title"><a href="/products/${esc(p.slug)}/">${esc(p.name)}</a></h3>
+    <h3 class="card-title"><a href="${u(`/products/${esc(p.slug)}/`)}">${esc(p.name)}</a></h3>
   </div>
 </article>`;
 }
 
 const navLinks = [
-  ['/', 'კატალოგი'],
+  ['/catalog/', 'კატალოგი'],
   ['/blog/', 'ბლოგი'],
   ['/about/', 'ჩვენ შესახებ'],
   ['/contact/', 'კონტაქტი'],
 ];
 
-export function layout(s, { title, description = '', path = '/', body, image, jsonld, noindex = false, bodyClass = '' }) {
+// Same page in the other languages. The blog exists only in Georgian, so from there we link to the home page.
+const langLinks = (s, path, only) =>
+  Object.keys(LANGS)
+    .map((l) => `<a href="${l === 'ka' ? '' : '/' + l}${only && l !== 'ka' ? '/' : path}" lang="${l}" hreflang="${l}"${l === s.lang ? ' aria-current="true"' : ''} aria-label="${LANG_NAMES[l]}">${LANGS[l]}</a>`)
+    .join('');
+
+export function layout(s, { title, description = '', path = '/', body, image, jsonld, noindex = false, bodyClass = '', kaOnly = false }) {
+  const { t, u, lang } = s;
+  const langs = langLinks(s, path, kaOnly);
+  const alternates = noindex || kaOnly ? '' : Object.keys(LANGS).map((l) => `<link rel="alternate" hreflang="${l}" href="${ORIGIN}${l === 'ka' ? '' : '/' + l}${esc(path)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${ORIGIN}${esc(path)}">`;
   const fullTitle = title ? `${title} — ${s.name}` : `${s.name} — ${s.tagline}`;
-  const url = ORIGIN + path;
+  const url = ORIGIN + u(path);
   const og = image ? (image.startsWith('http') ? image : ORIGIN + image) : ORIGIN + '/logo-square.jpg';
   const ld = (Array.isArray(jsonld) ? jsonld : jsonld ? [jsonld] : [])
     .map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`)
     .join('');
-  const nav = navLinks.map(([h, t]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+  const nav = navLinks.filter(([h]) => lang === 'ka' || h !== '/blog/').map(([h, x]) => `<a href="${u(h)}"${h === path ? ' aria-current="page"' : ''}>${t(x)}</a>`).join('');
   return `<!doctype html>
-<html lang="ka">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(description || s.tagline)}">
-${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">`}
+${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">${alternates}`}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(s.name)}">
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description || s.tagline)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(og)}">
-<meta property="og:locale" content="ka_GE">
+<meta property="og:locale" content="${OG_LOCALE[lang]}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('mf_theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);})();</script>
@@ -87,21 +98,21 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 ${ld}
 </head>
 <body class="${esc(bodyClass)}">
-<a class="skip" href="#main">მთავარ შინაარსზე გადასვლა</a>
-<div class="strip"><div class="wrap strip-in"><span>${icon.truck} მიტანა თბილისის მასშტაბით</span><span>${esc(s.hours)}</span></div></div>
+<a class="skip" href="#main">${t('მთავარ შინაარსზე გადასვლა')}</a>
+<div class="strip"><div class="wrap strip-in"><span>${icon.truck} ${t('მიტანა თბილისის მასშტაბით')}</span><span class="strip-end"><span class="strip-hours">${esc(s.hours)}</span><nav class="langs" aria-label="${t('ენა')}">${langs}</nav></span></div></div>
 <header class="site-header">
   <div class="wrap header-in">
     <details class="menu">
-      <summary class="icon-btn" aria-label="მენიუ">${icon.menu}</summary>
-      <nav class="menu-sheet" aria-label="მენიუ">${nav}<a href="/favorites/">რჩეულები</a><a href="/cart/">კალათა</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>მუქი რეჟიმი</span></button></nav>
+      <summary class="icon-btn" aria-label="${t('მენიუ')}">${icon.menu}</summary>
+      <nav class="menu-sheet" aria-label="${t('მენიუ')}">${nav}<a href="${u('/favorites/')}">${t('რჩეულები')}</a><a href="${u('/cart/')}">${t('კალათა')}</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>${t('მუქი რეჟიმი')}</span></button></nav>
     </details>
-    <a href="/" class="logo"><img class="logo-d" src="/logo.png" alt="${esc(s.name)}" width="168" height="20"><img class="logo-l" src="/logo-light.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy"></a>
-    <nav class="desk-nav" aria-label="მთავარი">${nav}</nav>
+    <a href="${u('/')}" class="logo"><img class="logo-d" src="/logo.png" alt="${esc(s.name)}" width="168" height="20"><img class="logo-l" src="/logo-light.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy"></a>
+    <nav class="desk-nav" aria-label="${t('მთავარი')}">${nav}</nav>
     <div class="header-actions">
-      <a href="/favorites/" class="icon-btn" aria-label="რჩეულები">${icon.heart}<span class="count" data-fav-count hidden></span></a>
+      <a href="${u('/favorites/')}" class="icon-btn" aria-label="${t('რჩეულები')}">${icon.heart}<span class="count" data-fav-count hidden></span></a>
       <a href="${esc(waHref(s))}" class="icon-btn hide-sm" aria-label="WhatsApp" rel="noopener">${icon.wa}</a>
-      <button type="button" class="icon-btn hide-sm" data-theme-toggle aria-label="მუქი რეჟიმი">${icon.moon}${icon.sun}</button>
-      <a href="/cart/" class="icon-btn" aria-label="კალათა">${icon.bag}<span class="count" data-cart-count hidden></span></a>
+      <button type="button" class="icon-btn hide-sm" data-theme-toggle aria-label="${t('მუქი რეჟიმი')}">${icon.moon}${icon.sun}</button>
+      <a href="${u('/cart/')}" class="icon-btn" aria-label="${t('კალათა')}">${icon.bag}<span class="count" data-cart-count hidden></span></a>
     </div>
   </div>
 </header>
@@ -116,34 +127,34 @@ ${body}
       <p>${icon.pin} ${esc(s.address)}</p>
     </div>
     <div>
-      <h2>კონტაქტი</h2>
+      <h2>${t('კონტაქტი')}</h2>
       <a href="${esc(phoneHref(s))}">${esc(s.phone)}</a>
       <a href="${esc(waHref(s))}" rel="noopener">WhatsApp</a>
       <a href="${esc(igHref(s))}" rel="noopener">Instagram</a>
       ${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : ''}
     </div>
     <div>
-      <h2>მაღაზია</h2>
-      <a href="/">კატალოგი</a>
-      ${Object.entries(CATEGORIES).map(([k, v]) => `<a href="/catalog/${k}/">${v}</a>`).join('')}
+      <h2>${t('მაღაზია')}</h2>
+      <a href="${u('/catalog/')}">${t('კატალოგი')}</a>
+      ${Object.entries(CATEGORIES).map(([k, v]) => `<a href="${u(`/catalog/${k}/`)}">${t(v)}</a>`).join('')}
     </div>
     <div>
-      <h2>ინფორმაცია</h2>
-      <a href="/blog/">ბლოგი</a>
-      <a href="/about/">ჩვენ შესახებ</a>
-      <a href="/contact/">კონტაქტი</a>
+      <h2>${t('ინფორმაცია')}</h2>
+      ${lang === 'ka' ? '<a href="/blog/">ბლოგი</a>' : ''}
+      <a href="${u('/about/')}">${t('ჩვენ შესახებ')}</a>
+      <a href="${u('/contact/')}">${t('კონტაქტი')}</a>
       <span class="muted">${esc(s.hours)}</span>
     </div>
   </div>
-  <div class="wrap footer-bottom"><span>© ${new Date().getUTCFullYear()} ${esc(s.name)}</span><span>თბილისი, საქართველო</span></div>
+  <div class="wrap footer-bottom"><span>© ${new Date().getUTCFullYear()} ${esc(s.name)}</span><span>${t('თბილისი, საქართველო')}</span></div>
 </footer>
-<a href="/cart/" class="cartbar" data-cartbar hidden>
+<a href="${u('/cart/')}" class="cartbar" data-cartbar hidden>
   <span class="cartbar-n" data-cart-count2>0</span>
-  <span class="cartbar-t">შეკვეთის გაფორმება</span>
+  <span class="cartbar-t">${t('შეკვეთის გაფორმება')}</span>
   <span class="cartbar-sum" data-cart-sum></span>
 </a>
 <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
-<script>window.MF=${JSON.stringify({ wa: s.whatsapp, fee: Number(s.delivery_fee) || 0, extras: s.extras || [], hours: s.hours }).replace(/</g, '\\u003c')};</script>
+<script>window.MF=${JSON.stringify({ wa: s.whatsapp, fee: Number(s.delivery_fee) || 0, extras: s.extras || [], hours: s.hours, lang, t: clientStrings(lang) }).replace(/</g, '\\u003c')};</script>
 <script src="/assets/site.js?v=${ASSET_V}" defer></script>
 </body>
 </html>`;

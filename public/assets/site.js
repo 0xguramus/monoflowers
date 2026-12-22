@@ -1,5 +1,8 @@
 (() => {
   const MF = window.MF || { wa: '995592119101', fee: 0, extras: [] };
+  const T = (x) => (MF.t && MF.t[x]) || x;
+  const pre = MF.lang && MF.lang !== 'ka' ? '/' + MF.lang : '';
+  const herePath = location.pathname.slice(pre.length);
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const gel = (n) => `${String(Math.round(n * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009')} ₾`;
@@ -28,7 +31,7 @@
     $$('[data-cart-count]').forEach((el) => { el.textContent = n; el.hidden = !n; });
     $$('[data-fav-count]').forEach((el) => { el.textContent = favs.size; el.hidden = !favs.size; });
     const bar = $('[data-cartbar]');
-    const onCart = location.pathname.startsWith('/cart');
+    const onCart = herePath.startsWith('/cart');
     if (bar) {
       bar.hidden = !n || onCart;
       document.body.classList.toggle('has-cartbar', !!n && !onCart);
@@ -38,7 +41,7 @@
     $$('[data-fav]').forEach((b) => {
       const on = favs.has(b.dataset.fav);
       b.setAttribute('aria-pressed', on);
-      b.setAttribute('aria-label', on ? 'რჩეულებიდან ამოღება' : 'რჩეულებში დამატება');
+      b.setAttribute('aria-label', T(on ? 'რჩეულებიდან ამოღება' : 'რჩეულებში დამატება'));
     });
   }
 
@@ -57,10 +60,10 @@
     if (add) {
       const d = add.dataset;
       const qty = add.hasAttribute('data-with-qty') ? Number($('[data-qty-val]')?.textContent) || 1 : 1;
-      addToCart({ slug: d.add, name: d.name, price: Number(d.price), img: d.img }, qty);
+      addToCart({ slug: d.add, name: d.name, ka: d.ka, price: Number(d.price), img: d.img }, qty);
       add.classList.add('is-added');
       setTimeout(() => add.classList.remove('is-added'), 900);
-      toast(`„${d.name}“ კალათაშია`);
+      toast(`„${d.name}“ ${T('კალათაშია')}`);
       return;
     }
     const fav = e.target.closest('[data-fav]');
@@ -69,8 +72,8 @@
       favs.has(s) ? favs.delete(s) : favs.add(s);
       save(FAVS, [...favs]);
       paint();
-      toast(favs.has(s) ? 'დაემატა რჩეულებში' : 'ამოიშალა რჩეულებიდან');
-      if (location.pathname.startsWith('/favorites')) renderFavs();
+      toast(T(favs.has(s) ? 'დაემატა რჩეულებში' : 'ამოიშალა რჩეულებიდან'));
+      if (herePath.startsWith('/favorites')) renderFavs();
       return;
     }
     const q = e.target.closest('[data-qty]');
@@ -83,49 +86,56 @@
     if (sh) {
       const data = { title: sh.dataset.title, url: location.href };
       if (navigator.share) { try { await navigator.share(data); } catch {} }
-      else { try { await navigator.clipboard.writeText(location.href); toast('ბმული დაკოპირდა'); } catch {} }
+      else { try { await navigator.clipboard.writeText(location.href); toast(T('ბმული დაკოპირდა')); } catch {} }
     }
     const menu = $('details.menu[open]');
     if (menu && !e.target.closest('details.menu')) menu.open = false;
   });
 
   // ---------- catalog filters ----------
-  const grid = $('[data-grid]');
-  if (grid) {
-    const cards = $$('.card', grid);
-    const orig = cards.slice();
-    const state = { q: '', avail: false, sale: false, u100: false, sort: '' };
+  // In-stock bouquets are in the main grid; sold-out ones sit in a closed block under it.
+  const grids = $$('[data-grid]');
+  if (grids.length) {
+    const orig = grids.map((g) => $$('.card', g));
+    const out = $('[data-out]');
+    const state = { q: '', sale: false, u100: false, sort: '' };
     const apply = () => {
       const q = state.q.trim().toLowerCase();
-      let shown = 0;
-      let list = orig.slice();
-      if (state.sort === 'cheap') list.sort((a, b) => a.dataset.price - b.dataset.price);
-      if (state.sort === 'exp') list.sort((a, b) => b.dataset.price - a.dataset.price);
-      if (state.sort === 'new') list.sort((a, b) => (b.dataset.created || '').localeCompare(a.dataset.created || ''));
-      if (state.sort) list.sort((a, b) => b.dataset.avail - a.dataset.avail);
-      list.forEach((c) => grid.appendChild(c));
-      for (const c of list) {
-        const ok =
-          (!q || c.dataset.name.includes(q)) &&
-          (!state.avail || c.dataset.avail === '1') &&
-          (!state.sale || !!c.querySelector('.badge:not(.badge-new):not(.badge-out)')) &&
-          (!state.u100 || Number(c.dataset.price) <= 100);
-        c.hidden = !ok;
-        if (ok) shown++;
+      const shown = orig.map((cards, n) => {
+        const list = cards.slice();
+        if (state.sort === 'cheap') list.sort((a, b) => a.dataset.price - b.dataset.price);
+        if (state.sort === 'exp') list.sort((a, b) => b.dataset.price - a.dataset.price);
+        if (state.sort === 'new') list.sort((a, b) => (b.dataset.created || '').localeCompare(a.dataset.created || ''));
+        let k = 0;
+        for (const c of list) {
+          grids[n].appendChild(c);
+          const ok = (!q || c.dataset.name.includes(q)) && (!state.sale || c.dataset.sale === '1') && (!state.u100 || Number(c.dataset.price) <= 100);
+          c.hidden = !ok;
+          if (ok) k++;
+        }
+        return k;
+      });
+      $('[data-shown]').textContent = shown[0];
+      if (out) {
+        out.hidden = !shown[1];
+        $('[data-out-n]', out).textContent = shown[1];
+        if (q && !shown[0]) out.open = true;
       }
-      $('[data-shown]').textContent = shown;
-      $('[data-empty]').hidden = shown > 0;
+      $('[data-empty]').hidden = shown[0] > 0 || shown[1] > 0;
     };
-    $('[data-search]')?.addEventListener('input', (e) => { state.q = e.target.value; apply(); });
-    $$('[data-filter]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const k = b.dataset.filter;
-        state[k] = !state[k];
-        b.setAttribute('aria-pressed', state[k]);
-        apply();
-      }),
-    );
+    const params = new URLSearchParams(location.search);
+    const search = $('[data-search]');
+    state.q = params.get('q') || '';
+    if (search) search.value = state.q;
+    search?.addEventListener('input', (e) => { state.q = e.target.value; apply(); });
+    $$('[data-filter]').forEach((b) => {
+      const k = b.dataset.filter;
+      const set = (v) => { state[k] = v; b.setAttribute('aria-pressed', v); };
+      if (params.get('f') === k) set(true);
+      b.addEventListener('click', () => { set(!state[k]); apply(); });
+    });
     $('[data-sort]')?.addEventListener('change', (e) => { state.sort = e.target.value; apply(); });
+    apply();
   }
 
   // ---------- product gallery dots ----------
@@ -140,7 +150,7 @@
 
   // ---------- product list (for favorites + cart refresh) ----------
   let productsP;
-  const products = () => (productsP ||= fetch('/api/products.json').then((r) => r.json()).catch(() => []));
+  const products = () => (productsP ||= fetch('/api/products.json?lang=' + (MF.lang || 'ka')).then((r) => r.json()).catch(() => []));
   const plus = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const minus = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
   const heart = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
@@ -154,11 +164,11 @@
       .map((p) => {
         const off = p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
         return `<article class="card${p.available ? '' : ' is-out'}"><div class="card-media">
-      <a href="/products/${escH(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${escH(p.img)}" alt="" loading="lazy"></a>
-      ${!p.available ? '<span class="badge badge-out">ამოწურულია</span>' : off ? `<span class="badge">-${off}%</span>` : ''}
-      <button class="icon-btn fav-btn" type="button" data-fav="${escH(p.slug)}" aria-pressed="true" aria-label="რჩეულებიდან ამოღება">${heart}</button>
-      ${p.available ? `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="კალათაში დამატება: ${escH(p.name)}">${plus}</button>` : ''}
-    </div><div class="card-body"><p class="price"><b>${gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p><h3 class="card-title"><a href="/products/${escH(p.slug)}/">${escH(p.name)}</a></h3></div></article>`;
+      <a href="${pre}/products/${escH(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${escH(p.img)}" alt="" loading="lazy"></a>
+      ${!p.available ? `<span class="badge badge-out">${T('ამოწურულია')}</span>` : off ? `<span class="badge">-${off}%</span>` : ''}
+      <button class="icon-btn fav-btn" type="button" data-fav="${escH(p.slug)}" aria-pressed="true" aria-label="${T('რჩეულებიდან ამოღება')}">${heart}</button>
+      ${p.available ? `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-ka="${escH(p.ka)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="${T('კალათაში დამატება')}: ${escH(p.name)}">${plus}</button>` : ''}
+    </div><div class="card-body"><p class="price"><b>${gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p><h3 class="card-title"><a href="${pre}/products/${escH(p.slug)}/">${escH(p.name)}</a></h3></div></article>`;
       })
       .join('');
     paint();
@@ -187,7 +197,7 @@
       const sel = form.elements.time;
       const keep = sel.value;
       const list = slotsFor(dateIn.value);
-      sel.innerHTML = `<option value="">${list.length ? 'აირჩიე დრო' : 'ამ დღეს თავისუფალი დრო აღარ არის'}</option>` + list.map((s) => `<option${s === keep ? ' selected' : ''}>${s}</option>`).join('');
+      sel.innerHTML = `<option value="">${T(list.length ? 'აირჩიე დრო' : 'ამ დღეს თავისუფალი დრო აღარ არის')}</option>` + list.map((s) => `<option${s === keep ? ' selected' : ''}>${s}</option>`).join('');
     };
     dateIn.addEventListener('change', fillSlots);
     fillSlots();
@@ -210,11 +220,11 @@
           (i, n) => `<li class="cart-item">
         <img src="${escH(i.img)}" alt="" width="64" height="80">
         <div class="ci-main">
-          <a class="ci-name" href="/products/${escH(i.slug)}/">${escH(i.name)}</a>
+          <a class="ci-name" href="${pre}/products/${escH(i.slug)}/">${escH(i.name)}</a>
           <span class="ci-price">${gel(i.price)}</span>
-          ${i.out ? '<div class="ci-warn">ამოწურულია, შეკვეთაში არ ჩაიწერება</div>' : ''}
-          <div class="ci-ctrl"><div class="qty" role="group" aria-label="რაოდენობა"><button type="button" data-ci="${n}" data-d="-1" aria-label="შემცირება">${minus}</button><output>${i.qty}</output><button type="button" data-ci="${n}" data-d="1" aria-label="გაზრდა">${plus}</button></div>
-          <button type="button" class="ci-del" data-ci-del="${n}">წაშლა</button></div>
+          ${i.out ? `<div class="ci-warn">${T('ამოწურულია, შეკვეთაში არ ჩაიწერება')}</div>` : ''}
+          <div class="ci-ctrl"><div class="qty" role="group" aria-label="${T('რაოდენობა')}"><button type="button" data-ci="${n}" data-d="-1" aria-label="${T('შემცირება')}">${minus}</button><output>${i.qty}</output><button type="button" data-ci="${n}" data-d="1" aria-label="${T('გაზრდა')}">${plus}</button></div>
+          <button type="button" class="ci-del" data-ci-del="${n}">${T('წაშლა')}</button></div>
         </div>
         <b class="ci-total">${gel(i.price * i.qty)}</b>
       </li>`,
@@ -228,8 +238,8 @@
       $('[data-summary]').innerHTML =
         items.map((i) => `<div class="sum-row"><span>${escH(i.name)} × ${i.qty}</span><span>${gel(i.price * i.qty)}</span></div>`).join('') +
         ex.map((x) => `<div class="sum-row"><span>${escH(x.name)}</span><span>${gel(x.price)}</span></div>`).join('') +
-        `<div class="sum-row"><span>${isPickup() ? 'გატანა მაღაზიიდან' : 'მიტანის საფასური'}</span><span>${gel(fee())}</span></div>` +
-        `<div class="sum-row sum-total"><span>სულ</span><span>${gel(total)}</span></div>`;
+        `<div class="sum-row"><span>${T(isPickup() ? 'გატანა მაღაზიიდან' : 'მიტანის საფასური')}</span><span>${gel(fee())}</span></div>` +
+        `<div class="sum-row sum-total"><span>${T('სულ')}</span><span>${gel(total)}</span></div>`;
       $('[data-addr]').hidden = isPickup();
       $('[data-recipient]').hidden = isPickup();
       $('[data-pickup]').hidden = !isPickup();
@@ -256,7 +266,7 @@
       renderCart();
     });
     $('[data-clear]').addEventListener('click', () => {
-      if (!confirm('კალათა გასუფთავდეს?')) return;
+      if (!confirm(T('კალათა გასუფთავდეს?'))) return;
       cart = [];
       saveCart();
       renderCart();
@@ -266,14 +276,14 @@
     products().then((list) => {
       if (!list.length) return;
       const by = Object.fromEntries(list.map((p) => [p.slug, p]));
-      cart = cart.filter((i) => by[i.slug]).map((i) => ({ ...i, name: by[i.slug].name, price: by[i.slug].price, img: by[i.slug].img, out: !by[i.slug].available }));
+      cart = cart.filter((i) => by[i.slug]).map((i) => ({ ...i, name: by[i.slug].name, ka: by[i.slug].ka, price: by[i.slug].price, img: by[i.slug].img, out: !by[i.slug].available }));
       save(CART, cart);
       renderCart();
     });
 
     const setErr = (msg, field) => {
       const er = $('[data-error]');
-      er.textContent = msg;
+      er.textContent = T(msg);
       er.hidden = !msg;
       $$('.field.invalid', form).forEach((f) => f.classList.remove('invalid'));
       if (field) { field.closest('.field')?.classList.add('invalid'); field.focus(); }
@@ -293,19 +303,19 @@
       const ex = extras();
       const total = items.reduce((a, i) => a + i.price * i.qty, 0) + ex.reduce((a, x) => a + Number(x.price || 0), 0) + fee();
       const lines = [
-        'გამარჯობა! მინდა შეკვეთა monoflowers.ge-დან:',
-        ...items.map((i) => `• ${i.name} × ${i.qty} — ${gel(i.price * i.qty)}`),
+        T('გამარჯობა! მინდა შეკვეთა monoflowers.ge-დან:'),
+        ...items.map((i) => `• ${i.name}${i.ka && i.ka !== i.name ? ` / ${i.ka}` : ''} × ${i.qty} — ${gel(i.price * i.qty)}`),
         ...ex.map((x) => `• ${x.name} — ${gel(x.price)}`),
-        isPickup() ? '• გატანა მაღაზიიდან' : `• მიტანა — ${gel(fee())}`,
-        `სულ: ${gel(total)}`,
+        isPickup() ? `• ${T('გატანა მაღაზიიდან')}` : `• ${T('მიტანა')} — ${gel(fee())}`,
+        `${T('სულ')}: ${gel(total)}`,
         '',
-        f.name.value.trim() ? `სახელი: ${f.name.value.trim()}` : null,
-        `ტელეფონი: ${f.phone.value.trim()}`,
-        isPickup() ? 'მივალ მაღაზიაში' : `მისამართი: ${f.address.value.trim()}`,
-        !isPickup() && f.recipient.value.trim() ? `მიმღების ტელეფონი: ${f.recipient.value.trim()}` : null,
-        `თარიღი და დრო: ${f.date.value}, ${f.time.value}`,
-        f.card.value.trim() ? `ბარათის ტექსტი: ${f.card.value.trim()}` : null,
-        f.note.value.trim() ? `შენიშვნა: ${f.note.value.trim()}` : null,
+        f.name.value.trim() ? `${T('სახელი')}: ${f.name.value.trim()}` : null,
+        `${T('ტელეფონი')}: ${f.phone.value.trim()}`,
+        isPickup() ? T('მივალ მაღაზიაში') : `${T('მისამართი')}: ${f.address.value.trim()}`,
+        !isPickup() && f.recipient.value.trim() ? `${T('მიმღების ტელეფონი')}: ${f.recipient.value.trim()}` : null,
+        `${T('თარიღი და დრო')}: ${f.date.value}, ${f.time.value}`,
+        f.card.value.trim() ? `${T('ბარათის ტექსტი')}: ${f.card.value.trim()}` : null,
+        f.note.value.trim() ? `${T('შენიშვნა')}: ${f.note.value.trim()}` : null,
       ].filter((x) => x !== null);
       const url = `https://wa.me/${MF.wa}?text=${encodeURIComponent(lines.join('\n'))}`;
       sessionStorage.setItem('mf_last_wa', url);
@@ -343,9 +353,9 @@
     if (metaTheme) metaTheme.content = dark ? '#111412' : '#ffffff';
     $$('[data-theme-toggle]').forEach((b) => {
       b.setAttribute('aria-pressed', String(dark));
-      b.setAttribute('aria-label', dark ? 'ღია რეჟიმი' : 'მუქი რეჟიმი');
+      b.setAttribute('aria-label', T(dark ? 'ღია რეჟიმი' : 'მუქი რეჟიმი'));
     });
-    $$('[data-theme-label]').forEach((el) => { el.textContent = dark ? 'ღია რეჟიმი' : 'მუქი რეჟიმი'; });
+    $$('[data-theme-label]').forEach((el) => { el.textContent = T(dark ? 'ღია რეჟიმი' : 'მუქი რეჟიმი'); });
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-theme-toggle]');

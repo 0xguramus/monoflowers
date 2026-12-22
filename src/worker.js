@@ -1,4 +1,5 @@
 import { getSettings } from './lib/data.js';
+import { localizeSettings, LANGS } from './lib/i18n.js';
 import { homePage, catalogPage, productPage, cartPage, favoritesPage, blogPage, postPage, aboutPage, contactPage, notFoundPage, sitemap, productsJson } from './pages.js';
 import { adminApi, adminPage, photosPage } from './admin.js';
 
@@ -55,16 +56,25 @@ async function handle(req, env, ctx) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
 
   if (path === '/sitemap.xml') return sitemap(env);
-  if (path === '/api/products.json') return productsJson(env);
+  if (path === '/api/products.json') {
+    const l = url.searchParams.get('lang');
+    return productsJson(env, Object.hasOwn(LANGS, l || '') ? l : 'ka');
+  }
 
   // static files (assets, logos, ml model) are served by Pages before reaching here; fall back just in case
   if (/\.[a-z0-9]{2,5}$/i.test(path)) return env.ASSETS.fetch(req);
 
   if (!path.endsWith('/')) return Response.redirect(url.origin + path + '/' + url.search, 301);
 
-  const s = await getSettings(env);
   let res = null;
   let m;
+  let lang = 'ka';
+  if ((m = path.match(/^\/(en|ru)(\/.*)$/))) {
+    lang = m[1];
+    path = m[2];
+    if (path.startsWith('/blog/')) return Response.redirect(url.origin + path, 302); // the blog is in Georgian only
+  }
+  const s = localizeSettings(await getSettings(env), lang);
   if (path === '/') res = await homePage(env, s);
   else if (path === '/catalog/') res = await catalogPage(env, s, '');
   else if ((m = path.match(/^\/catalog\/([\w-]+)\/$/))) res = await catalogPage(env, s, m[1]);
