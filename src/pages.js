@@ -1,7 +1,7 @@
 import { esc, gel, discount, waHref, phoneHref, igHref, ORIGIN, CATEGORIES, fmtDate, markdown, plain, html } from './lib/util.js';
 import { listProducts, getProduct, listPosts, getPost } from './lib/data.js';
 import { layout, card, icon, img } from './lib/layout.js';
-import { localizeProduct } from './lib/catalog-i18n.js';
+import { localizeProduct, SIZES, COLORS } from './lib/catalog-i18n.js';
 import { LANGS } from './lib/i18n.js';
 
 const business = (s) => ({
@@ -74,8 +74,13 @@ export async function homePage(env, s) {
   const stock = products.filter((p) => p.available);
   const festive = isFestive() ? FESTIVE.map((slug) => stock.find((p) => p.slug === slug)).filter(Boolean) : [];
   const slides = (s.slides || []).filter((x) => x && x.title);
+  const tbilisi = new Date(Date.now() + 4 * 36e5);
+  const beforeHoliday = tbilisi.getUTCMonth() === 11 || (tbilisi.getUTCMonth() === 0 && tbilisi.getUTCDate() === 1);
+  const newYearCame = tbilisi.getUTCMonth() === 0;
+  const clock = (s.hours.match(/\d{1,2}:\d{2}.*$/) || [''])[0];
+  const festiveText = beforeHoliday ? `${t('31 დეკემბერსა და 1 იანვარსაც ვმუშაობთ')}${clock ? ', ' + clock : ''}.` : t('აჩუქე საყვარელ ადამიანს ხელით შეკრული თაიგული.');
   if (festive.length)
-    slides.unshift({ festive: true, note: t('გილოცავთ დამდეგს'), title: t('ახალი წელი ყვავილებით'), subtitle: t('აჩუქე საყვარელ ადამიანს ხელით შეკრული თაიგული.'), button_text: t('ნახვა'), button_link: '#new-year', image: img(festive[0]) });
+    slides.unshift({ festive: true, note: t(newYearCame ? 'გილოცავთ ახალ წელს' : 'გილოცავთ დამდეგს'), title: t('ახალი წელი ყვავილებით'), subtitle: festiveText, button_text: t('ნახვა'), button_link: '#new-year', image: img(festive[0]) });
 
   // Each block prefers bouquets that have not been shown higher on the page.
   const seen = new Set(festive.map((p) => p.slug));
@@ -129,6 +134,7 @@ export async function catalogPage(env, s, cat) {
   const products = cat ? everything.filter((p) => p.category === cat) : everything;
   const stock = products.filter((p) => p.available);
   const gone = products.filter((p) => !p.available);
+  const colors = Object.keys(COLORS).filter((c) => stock.some((p) => p.colors.includes(c)));
   const name = t(cat ? CATEGORIES[cat] : 'ყველა თაიგული');
   const path = cat ? `/catalog/${cat}/` : '/catalog/';
   const body = `<section class="wrap intro"><nav class="crumbs" aria-label="${t('ნავიგაცია')}"><a href="${u('/')}">${t('მთავარი')}</a> / <span>${esc(name)}</span></nav><h1>${esc(name)}</h1></section>
@@ -145,6 +151,7 @@ export async function catalogPage(env, s, cat) {
       <option value="new">${t('ჯერ ახალი')}</option>
     </select></label>
   </div>
+  ${colors.length > 1 ? `<div class="chips chips-color" role="group" aria-label="${t('ფერი')}">${colors.map((c) => `<button type="button" class="chip" data-color="${c}" aria-pressed="false"><i class="dot dot-${c}"></i>${t(COLORS[c])}</button>`).join('')}</div>` : ''}
   <p class="muted count-line">${t('მარაგშია')}: <span data-shown>${stock.length}</span></p>
   <div class="grid" data-grid>${stock.map((p, i) => card(s, p, { eager: i < 4 })).join('')}</div>
   <div class="empty" data-empty hidden>
@@ -183,6 +190,14 @@ export async function productPage(env, s, slug) {
   const p = localizeProduct(raw, s.lang);
   const all = (await listProducts(env, { category: p.category })).map((x) => localizeProduct(x, s.lang));
   const related = all.filter((x) => x.slug !== p.slug && x.available).slice(0, 8);
+  const group = SIZES.find((g) => g.items.some(([x]) => x === p.slug));
+  const sizes = group ? group.items.map(([x, label]) => [all.find((y) => y.slug === x), label]).filter(([x]) => x) : [];
+  const sizePicker =
+    sizes.length > 1
+      ? `<nav class="sizes" aria-label="${t(group.label)}"><span>${t(group.label)}</span><div>${sizes
+          .map(([x, label]) => `<a href="${u(`/products/${x.slug}/`)}" class="size${x.available ? '' : ' is-out'}"${x.slug === p.slug ? ' aria-current="page"' : ''}><b>${label}</b><small>${x.available ? gel(x.price) : t('ამოწურულია')}</small></a>`)
+          .join('')}</div></nav>`
+      : '';
   const off = discount(p);
   const url = ORIGIN + u(`/products/${p.slug}/`);
   const both = p.name === p.name_ka ? `„${p.name}“` : `„${p.name}“ / „${p.name_ka}“`;
@@ -208,6 +223,7 @@ export async function productPage(env, s, slug) {
       </div>
       <p class="pdp-price"><b>${gel(p.price)}</b>${p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s> <span class="save">-${off}%</span>` : ''}</p>
       ${p.description ? `<p class="pdp-desc">${esc(p.description)}</p>` : ''}
+      ${sizePicker}
       ${p.available
         ? `<div class="qty-row"><span>${t('რაოდენობა')}</span><div class="qty" role="group" aria-label="${t('რაოდენობა')}"><button type="button" data-qty="-1" aria-label="${t('შემცირება')}">${icon.minus}</button><output data-qty-val>1</output><button type="button" data-qty="1" aria-label="${t('გაზრდა')}">${icon.plus}</button></div></div>
       <div class="pdp-actions">
@@ -223,6 +239,7 @@ export async function productPage(env, s, slug) {
       ${p.body ? `<div class="prose">${markdown(p.body)}</div>` : ''}
     </div>
   </div>
+  ${p.available ? `<div class="buybar" data-buybar hidden><div><b>${gel(p.price)}</b><span>${esc(p.name)}</span></div><button class="btn btn-primary" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" data-with-qty>${icon.bag} ${t('კალათაში დამატება')}</button></div>` : ''}
   ${related.length ? `<section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${t('შეიძლება მოგეწონოს')}</h2><div class="grid grid-scroll">${related.map((x) => card(s, x)).join('')}</div></section>` : ''}
 </div>`;
   return html(

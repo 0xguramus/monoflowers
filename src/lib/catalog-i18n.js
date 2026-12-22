@@ -73,10 +73,27 @@ export const PRODUCT_I18N = {
   'you-are-special': { was: 'You are Special', ka: 'შენ განსაკუთრებული ხარ', en: 'You Are Special', ru: 'Ты особенная', d: ['მუქი ვარდისფერი სპრეი ვარდები თეთრ შეფუთვაში.', 'Deep pink spray roses in white wrapping.', 'Тёмно-розовые кустовые розы в белой упаковке.'] },
 };
 
+// Bouquets that are the same thing in different sizes: the product page links them to each other.
+export const SIZES = [
+  { label: 'ვარდების რაოდენობა', items: [['classic-red-5', '5'], ['classic-red-10', '10'], ['classic-red-15', '15'], ['classic-red-20', '20']] },
+  { label: 'ზომა', items: [['small-size-spray', 'S'], ['medium-size-spray', 'M'], ['large-size-spray', 'L'], ['max-size-spray', 'XL']] },
+];
+
+// Flower colour, read from the Georgian description up to the flower's name (so wrapping and ribbons do not count).
+export const COLORS = { red: 'წითელი', pink: 'ვარდისფერი', white: 'თეთრი', yellow: 'ყვითელი', mixed: 'ფერადი' };
+export function colorsOf(description) {
+  const text = String(description || '');
+  if (/^[^.]*მზესუმზირ/.test(text)) return ['yellow'];
+  const head = text.split(/ვარდ(?!ისფერ)|ყვავილ|ქრიზანთემ/)[0];
+  if (/ფერადი|სხვადასხვა ფერის|პასტელ/.test(head)) return ['mixed'];
+  const found = [['red', /წითელ/], ['pink', /ვარდისფერ/], ['white', /თეთრ/], ['yellow', /ყვითელ|ნარინჯისფერ/]].filter(([, re]) => re.test(head)).map(([k]) => k);
+  return found.length > 2 ? [...found, 'mixed'] : found;
+}
+
 const IDX = { en: 1, ru: 2 };
 export function localizeProduct(p, lang) {
   const x = PRODUCT_I18N[p.slug];
-  const out = { ...p, name_admin: p.name, name_ka: p.name };
+  const out = { ...p, name_admin: p.name, name_ka: p.name, colors: colorsOf(p.description) };
   if (!x) return out;
   if (p.name === x.was) {
     out.name_ka = x.ka;

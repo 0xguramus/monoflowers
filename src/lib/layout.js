@@ -2,7 +2,7 @@ import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } fro
 import { isNew } from './data.js';
 import { LANGS, LANG_NAMES, OG_LOCALE, clientStrings } from './i18n.js';
 
-export const ASSET_V = '6';
+export const ASSET_V = '7';
 
 export const icon = {
   heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
@@ -34,7 +34,7 @@ export function card(s, p, { eager = false } = {}) {
       : isNew(p)
         ? `<span class="badge badge-new">${t('ახალი')}</span>`
         : '';
-  const data = `data-slug="${esc(p.slug)}" data-name="${esc([...new Set([p.name, p.name_ka, p.name_admin, p.description])].join(' ').toLowerCase())}" data-price="${p.price}" data-avail="${p.available ? 1 : 0}" data-sale="${off ? 1 : 0}" data-created="${esc(p.created_at || '')}" data-cat="${esc(p.category)}"`;
+  const data = `data-slug="${esc(p.slug)}" data-name="${esc([...new Set([p.name, p.name_ka, p.name_admin, p.description])].join(' ').toLowerCase())}" data-price="${p.price}" data-avail="${p.available ? 1 : 0}" data-sale="${off ? 1 : 0}" data-colors="${(p.colors || []).join(' ')}" data-created="${esc(p.created_at || '')}" data-cat="${esc(p.category)}"`;
   return `<article class="card${p.available ? '' : ' is-out'}" ${data}>
   <div class="card-media">
     <a href="${u(`/products/${esc(p.slug)}/`)}" class="card-img" tabindex="-1" aria-hidden="true"><img src="${esc(img(p))}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="400" height="400"></a>
@@ -104,7 +104,7 @@ ${ld}
   <div class="wrap header-in">
     <details class="menu">
       <summary class="icon-btn" aria-label="${t('მენიუ')}">${icon.menu}</summary>
-      <nav class="menu-sheet" aria-label="${t('მენიუ')}">${nav}<a href="${u('/favorites/')}">${t('რჩეულები')}</a><a href="${u('/cart/')}">${t('კალათა')}</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>${t('მუქი რეჟიმი')}</span></button></nav>
+      <nav class="menu-sheet" aria-label="${t('მენიუ')}">${nav}<a href="${u('/favorites/')}">${t('რჩეულები')}</a><a href="${u('/cart/')}">${t('კალათა')}</a><a href="${esc(waHref(s))}" rel="noopener">WhatsApp</a><button type="button" class="menu-theme" data-theme-toggle>${icon.moon}${icon.sun}<span data-theme-label>${t('მუქი რეჟიმი')}</span></button></nav>
     </details>
     <a href="${u('/')}" class="logo"><img class="logo-d" src="/logo.png" alt="${esc(s.name)}" width="168" height="20"><img class="logo-l" src="/logo-light.png" alt="${esc(s.name)}" width="168" height="20" loading="lazy"></a>
     <nav class="desk-nav" aria-label="${t('მთავარი')}">${nav}</nav>

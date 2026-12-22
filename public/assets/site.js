@@ -98,7 +98,7 @@
   if (grids.length) {
     const orig = grids.map((g) => $$('.card', g));
     const out = $('[data-out]');
-    const state = { q: '', sale: false, u100: false, sort: '' };
+    const state = { q: '', sale: false, u100: false, color: '', sort: '' };
     const apply = () => {
       const q = state.q.trim().toLowerCase();
       const shown = orig.map((cards, n) => {
@@ -109,7 +109,7 @@
         let k = 0;
         for (const c of list) {
           grids[n].appendChild(c);
-          const ok = (!q || c.dataset.name.includes(q)) && (!state.sale || c.dataset.sale === '1') && (!state.u100 || Number(c.dataset.price) <= 100);
+          const ok = (!q || c.dataset.name.includes(q)) && (!state.sale || c.dataset.sale === '1') && (!state.color || (c.dataset.colors || '').split(' ').includes(state.color)) && (!state.u100 || Number(c.dataset.price) <= 100);
           c.hidden = !ok;
           if (ok) k++;
         }
@@ -134,8 +134,21 @@
       if (params.get('f') === k) set(true);
       b.addEventListener('click', () => { set(!state[k]); apply(); });
     });
+    const dots = $$('[data-color]');
+    dots.forEach((b) => b.addEventListener('click', () => {
+      state.color = state.color === b.dataset.color ? '' : b.dataset.color;
+      dots.forEach((d) => d.setAttribute('aria-pressed', d.dataset.color === state.color));
+      apply();
+    }));
     $('[data-sort]')?.addEventListener('change', (e) => { state.sort = e.target.value; apply(); });
     apply();
+  }
+
+  // ---------- product page: keep the buy button at hand once the main one scrolls away ----------
+  const buybar = $('[data-buybar]');
+  const buyMain = $('.pdp-actions');
+  if (buybar && buyMain && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { buybar.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(buyMain);
   }
 
   // ---------- product gallery dots ----------
