@@ -45,8 +45,8 @@ export const COPY = {
       ['გაგზავნე WhatsApp-ში', 'მარაგს, დროსა და გადახდას პასუხში დაგიდასტურებთ.'],
     ] },
     why: { h: ['რატომ', 'monoflowers'], list: [
-      ['ფოტოებზე ჩვენი თაიგულებია', 'საიტზე ჩვენს მაღაზიაში შეკრულ თაიგულებს ხედავ.'],
-      ['ვკრავთ ვაკეში, ხელით', 'შეგიძლია მოხვიდე, ნახო და თავად წაიღო: {address}.'],
+      ['ხელით შეკრული', 'ყოველ თაიგულს ვაკის მაღაზიაში ვკრავთ.'],
+      ['გვესტუმრე', 'მოდი, ნახე და თაიგული თავად წაიღე: {address}.'],
       ['ფასი ბოლომდე ჩანს', 'მიტანა {fee}. საბოლოო ჯამს შეკვეთის გაგზავნამდე ხედავ.'],
       ['გვკითხე პირდაპირ', 'მოგვწერე WhatsApp-ზე ან დაგვირეკე: {phone}.'],
     ] },
@@ -138,8 +138,8 @@ export const COPY = {
       ['Send it on WhatsApp', 'We reply to confirm stock, time and payment.'],
     ] },
     why: { h: ['Why', 'monoflowers'], list: [
-      ['The photos show our own bouquets', 'What you see on the site was tied in our shop.'],
-      ['Tied by hand in Vake', 'You can come, look and take it yourself: {address}.'],
+      ['Tied by hand', 'We tie every bouquet in our shop in Vake.'],
+      ['Come and visit', 'Come, look and take your bouquet yourself: {address}.'],
       ['The full price is visible', 'Delivery is {fee}. You see the final total before you send the order.'],
       ['Ask us directly', 'Write on WhatsApp or call {phone}.'],
     ] },
@@ -231,8 +231,8 @@ export const COPY = {
       ['Отправьте в WhatsApp', 'В ответе подтвердим наличие, время и оплату.'],
     ] },
     why: { h: ['Почему', 'monoflowers'], list: [
-      ['На фото наши букеты', 'На сайте вы видите букеты, собранные в нашем магазине.'],
-      ['Собираем вручную в Ваке', 'Можно прийти, посмотреть и забрать самому: {address}.'],
+      ['Собираем вручную', 'Каждый букет собираем в нашем магазине в Ваке.'],
+      ['Приходите к нам', 'Можно прийти, посмотреть и забрать самому: {address}.'],
       ['Цена видна полностью', 'Доставка {fee}. Итоговую сумму вы видите до отправки заказа.'],
       ['Спросите нас напрямую', 'Напишите в WhatsApp или позвоните: {phone}.'],
     ] },
