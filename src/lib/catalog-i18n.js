@@ -1,8 +1,8 @@
 import { localizeOptions } from './options.js';
 
-// Display names and translations for products.
-// `was` is the name stored in the admin panel. As long as it is unchanged the names below are shown;
-// once a product is renamed in the admin panel, the admin name wins in every language.
+// Search words and translated descriptions for products.
+// The name itself is never translated: every language shows the name from the admin panel.
+// `ka`, `en` and `ru` only help the catalogue search, as long as the product still has the name in `was`.
 // `d` is [Georgian description it translates, English, Russian]; an edited description falls back to Georgian.
 export const PRODUCT_I18N = {
   '101-black-magic': { was: '101 Black Magic', ka: 'შავი მაგია, 101 ვარდი', en: 'Black Magic, 101 Roses', ru: 'Чёрная магия, 101 роза', d: ['101 წითელი ვარდი შავ შეფუთვაში.', '101 red roses in black wrapping.', '101 красная роза в чёрной упаковке.'] },
@@ -95,11 +95,7 @@ export function colorsOf(description) {
 const IDX = { en: 1, ru: 2 };
 export function localizeProduct(p, lang) {
   const x = PRODUCT_I18N[p.slug];
-  const out = { ...p, name_admin: p.name, name_ka: p.name, colors: colorsOf(p.description) };
-  if (x && p.name === x.was) {
-    out.name_ka = x.ka;
-    out.name = x[lang] || x.ka;
-  }
+  const out = { ...p, name_ka: p.name, search: x && p.name === x.was ? [x.ka, x.en, x.ru] : [], colors: colorsOf(p.description) };
   if (x && IDX[lang] && p.description === x.d[0]) out.description = x.d[IDX[lang]];
   out.options = localizeOptions(p.options, out, lang);
   return out;

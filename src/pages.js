@@ -287,7 +287,7 @@ export async function productPage(env, s, slug, wanted) {
     layout(s, {
       title: p.name,
       path: `/products/${p.slug}/`,
-      description: plain(`${p.name} — ${priceText(s, p)}. ${p.description || ''} ${t('მიტანა თბილისში')}.`),
+      description: `${p.name} — ` + plain(`${priceText(s, p)}. ${p.description || ''} ${t('მიტანა თბილისში')}.`),
       image: img(p),
       body,
       bodyClass: 'has-actionbar',

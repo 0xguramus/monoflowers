@@ -44,7 +44,7 @@ export function card(s, p, { eager = false } = {}) {
       : isNew(p)
         ? `<span class="badge badge-new">${t('ახალი')}</span>`
         : '';
-  const data = `data-slug="${esc(p.slug)}" data-name="${esc([...new Set([p.name, p.name_ka, p.name_admin, p.description])].join(' ').toLowerCase())}" data-price="${p.price}" data-avail="${p.available ? 1 : 0}" data-sale="${off ? 1 : 0}" data-colors="${(p.colors || []).join(' ')}" data-created="${esc(p.created_at || '')}" data-cat="${esc(p.category)}"`;
+  const data = `data-slug="${esc(p.slug)}" data-name="${esc([...new Set([p.name, ...p.search, p.description])].join(' ').toLowerCase())}" data-price="${p.price}" data-avail="${p.available ? 1 : 0}" data-sale="${off ? 1 : 0}" data-colors="${(p.colors || []).join(' ')}" data-created="${esc(p.created_at || '')}" data-cat="${esc(p.category)}"`;
   const oldp = p.old_price && p.old_price > p.price ? ` <s>${gel(p.old_price)}</s>` : '';
   return `<article class="card${p.available ? '' : ' is-out'}" ${data}>
   <div class="card-media">

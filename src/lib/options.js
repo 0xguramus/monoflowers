@@ -55,6 +55,7 @@ function optionText(kind, label, lang) {
 }
 
 // name / name_ka are the full names used in the cart, the order and the WhatsApp message: "Rose Symphony · 10 flowers".
+// Only the option is translated, so name_ka (for the shop) differs from name just in that part.
 export const localizeOptions = (o, p, lang) =>
   o && {
     kind: o.kind,
