@@ -2,6 +2,7 @@
 import { json, slugify, CATEGORIES, esc } from './lib/util.js';
 import { toProduct, getSettings, DEFAULT_SITE } from './lib/data.js';
 import { cleanOptions, cheapest } from './lib/options.js';
+import { cleanTrust, TRUST, REVIEWS_NEED, RATING_NEED } from './lib/trust.js';
 import { hmac, safeEq, secretKey } from './lib/crypto.js';
 import { STATUSES, toOrder, setStatus, tbilisiDate } from './lib/orders.js';
 
@@ -52,9 +53,9 @@ const shell = (title, script) => `<!doctype html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/admin.css?v=4"></head>
+<link rel="stylesheet" href="/assets/admin.css?v=5"></head>
 <body><div id="app"><p class="loading">იტვირთება…</p></div>
-<script type="module" src="/assets/${script}?v=4"></script></body></html>`;
+<script type="module" src="/assets/${script}?v=5"></script></body></html>`;
 
 const pageHeaders = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin' };
 export const adminPage = () => new Response(shell('მართვის პანელი', 'admin.js'), { headers: pageHeaders });
@@ -130,6 +131,7 @@ function cleanSettings(b) {
       }))
       .filter((x) => x.title)
       .slice(0, 6),
+    trust: cleanTrust(b.trust),
   };
 }
 
@@ -260,7 +262,7 @@ export async function adminApi(req, env, path) {
   }
 
   // settings
-  if (path === 'settings' && method === 'GET') return json(await getSettings(env));
+  if (path === 'settings' && method === 'GET') return json({ ...(await getSettings(env)), trust_help: { ...TRUST, reviews: REVIEWS_NEED, rating: RATING_NEED } });
   if (path === 'settings' && method === 'PUT') {
     const s = cleanSettings({ ...(await getSettings(env)), ...(await readBody(req)) });
     await env.DB.prepare("INSERT INTO settings (key,value,updated_at) VALUES ('site',?1,datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(JSON.stringify(s)).run();
@@ -277,6 +279,32 @@ export async function adminApi(req, env, path) {
     const key = `products/${base}-${rand()}.${IMG_TYPES[type]}`;
     await env.IMAGES.put(key, buf, { httpMetadata: { contentType: type, cacheControl: 'public, max-age=31536000, immutable' } });
     return json({ path: '/img/' + key });
+  }
+
+  // light copies of product photos for cards: thumbs/products/<same name>, made in the admin's browser
+  if (path === 'thumbs' && method === 'GET') {
+    const list = async (prefix) => {
+      const out = [];
+      let cursor;
+      do {
+        const r = await env.IMAGES.list({ prefix, cursor });
+        out.push(...r.objects);
+        cursor = r.truncated ? r.cursor : undefined;
+      } while (cursor);
+      return out;
+    };
+    const have = new Set((await list('thumbs/products/')).map((o) => o.key.slice('thumbs/'.length)));
+    const { results } = await env.DB.prepare('SELECT images FROM products').all();
+    const inUse = new Set(results.flatMap((r) => toProduct(r).images));
+    return json({ missing: (await list('products/')).filter((o) => o.size > 60000 && !have.has(o.key) && inUse.has('/img/' + o.key)).map((o) => '/img/' + o.key) });
+  }
+  if (path === 'thumbs' && method === 'POST') {
+    const key = new URL(req.url).searchParams.get('path')?.replace(/^\/img\//, '') || '';
+    if (!/^products\/[\w.-]+$/.test(key) || !(await env.IMAGES.head(key))) return bad('ფოტო ვერ მოიძებნა', 404);
+    const buf = await req.arrayBuffer();
+    if ((req.headers.get('content-type') || '') !== 'image/jpeg' || !buf.byteLength || buf.byteLength > 1024 * 1024) return bad('ფაილი არასწორია');
+    await env.IMAGES.put('thumbs/' + key, buf, { httpMetadata: { contentType: 'image/jpeg' } });
+    return json({ ok: true });
   }
 
   // photo storage (inbox/ in R2 + photo_inbox table)

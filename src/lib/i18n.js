@@ -1,4 +1,8 @@
 // Interface language. Georgian is the source text and the default; /en/ and /ru/ are translations.
+import { COPY } from './copy.js';
+import { SLOTS, slotText } from './slots.js';
+import { gel } from './util.js';
+
 export const LANGS = { ka: 'KA', en: 'EN', ru: 'RU' };
 export const LANG_NAMES = { ka: 'ქართული', en: 'English', ru: 'Русский' };
 export const OG_LOCALE = { ka: 'ka_GE', en: 'en_US', ru: 'ru_RU' };
@@ -293,17 +297,31 @@ export function clientStrings(lang) {
 
 const DAILY = { en: 'Every day', ru: 'Ежедневно' };
 
+// s.c: the longer texts (copy.js) with prices, hours and contacts from the settings filled in.
+function withCopy(s) {
+  const put = {
+    fee: gel(s.delivery_fee),
+    hours: s.hours.charAt(0).toLowerCase() + s.hours.slice(1),
+    address: s.address,
+    phone: s.phone,
+    extras: s.extras.map((x) => x.name.toLowerCase()).join(', '),
+    slots: SLOTS.map(slotText).join(', '),
+  };
+  s.c = JSON.parse(JSON.stringify(COPY[s.lang]).replace(/\{(fee|hours|address|phone|extras|slots)\}/g, (_, k) => JSON.stringify(put[k]).slice(1, -1)));
+  return s;
+}
+
 // Settings with a language attached: s.t(text) translates, s.u(path) adds the /en or /ru prefix.
 export function localizeSettings(s, lang) {
   const t = translator(lang);
   const pre = lang === 'ka' ? '' : '/' + lang;
-  const out = { ...s, lang, t, u: (p) => (p.startsWith('/') && !p.startsWith('/img/') ? pre + p : p) };
-  if (lang === 'ka') return out;
+  const out = { ...s, extras: s.extras || [], lang, t, u: (p) => (p.startsWith('/') && !p.startsWith('/img/') ? pre + p : p) };
+  if (lang === 'ka') return withCopy(out);
   const tx = (v) => (v ? t(String(v)) : v);
   const hours = (v) => String(v || '').replace('ყოველდღე', DAILY[lang]);
   for (const k of ['tagline', 'address', 'about', 'delivery_note']) out[k] = tx(s[k]);
   out.hours = hours(s.hours);
   out.extras = (s.extras || []).map((x) => ({ ...x, name: tx(x.name) }));
   out.slides = (s.slides || []).map((x) => ({ ...x, title: tx(x.title), subtitle: tx(x.subtitle), note: /ყოველდღე/.test(x.note || '') ? hours(x.note) : tx(x.note), button_text: tx(x.button_text) }));
-  return out;
+  return withCopy(out);
 }

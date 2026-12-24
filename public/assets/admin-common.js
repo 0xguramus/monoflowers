@@ -46,7 +46,15 @@ export async function shrink(file, max = 1600, quality = 0.85) {
 export async function uploadImage(file, name) {
   const { blob } = await shrink(file);
   const r = await api('upload?name=' + encodeURIComponent(name || 'photo'), { method: 'POST', body: blob, raw: true, headers: { 'content-type': 'image/jpeg' } });
+  await makeThumb(r.path, file).catch(() => {}); // the photo works without it, cards just load slower
   return r.path;
+}
+
+// Light copy (640 px) that the cards on the site use.
+export async function makeThumb(path, file) {
+  const src = file || (await (await fetch(path)).blob());
+  const { blob } = await shrink(src, 640, 0.78);
+  await api('thumbs?path=' + encodeURIComponent(path), { method: 'POST', body: blob, raw: true, headers: { 'content-type': 'image/jpeg' } });
 }
 
 export function topBar(active) {

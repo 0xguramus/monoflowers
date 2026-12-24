@@ -15,6 +15,7 @@ export const DEFAULT_SITE = {
   delivery_fee: 15,
   extras: [],
   slides: [],
+  trust: {},
 };
 
 export async function getSettings(env) {
@@ -54,18 +55,11 @@ export const toProduct = (r) => ({
 
 const ORDER = 'ORDER BY available DESC, COALESCE(sort_order, 9999) ASC, featured DESC, created_at DESC, name ASC';
 
-export async function listProducts(env, { category } = {}) {
-  const sql = category
-    ? `SELECT * FROM products WHERE example = 0 AND category = ?1 ${ORDER}`
-    : `SELECT * FROM products WHERE example = 0 ${ORDER}`;
-  const st = category ? env.DB.prepare(sql).bind(category) : env.DB.prepare(sql);
-  const { results } = await st.all();
+// env.products: the same list, already being read for this request (see worker.js).
+export async function listProducts(env) {
+  if (env.products) return env.products;
+  const { results } = await env.DB.prepare(`SELECT * FROM products WHERE example = 0 ${ORDER}`).all();
   return results.map(toProduct);
-}
-
-export async function getProduct(env, slug) {
-  const r = await env.DB.prepare('SELECT * FROM products WHERE slug = ?1 AND example = 0').bind(slug).first();
-  return r ? toProduct(r) : null;
 }
 
 export async function listPosts(env) {

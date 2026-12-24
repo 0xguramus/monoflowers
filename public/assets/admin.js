@@ -1,4 +1,4 @@
-import { $, $$, esc, api, msg, CATS, uploadImage, topBar, bindLogout, requireLogin } from './admin-common.js?v=2';
+import { $, $$, esc, api, msg, CATS, uploadImage, makeThumb, topBar, bindLogout, requireLogin } from './admin-common.js?v=3';
 
 const app = $('#app');
 let products = [];
@@ -109,6 +109,26 @@ async function editOrder(id) {
 }
 
 // ---------- products ----------
+// Photos uploaded before light copies existed: make the copies here, in the browser, when the shop asks for it.
+async function offerThumbs() {
+  const { missing } = await api('thumbs').catch(() => ({ missing: [] }));
+  const box = $('[data-thumbs]');
+  if (!box || !missing.length) return;
+  box.hidden = false;
+  box.innerHTML = `<div class="row"><p class="grow" style="margin:0"><b>${missing.length} ფოტო მძიმეა.</b> მსუბუქი ასლებით საიტი ტელეფონზე უფრო სწრაფად გაიხსნება. ორიგინალი უცვლელი რჩება.</p><button type="button" class="btn btn-p">ასლების გაკეთება</button></div>`;
+  const b = $('button', box);
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    let ok = 0;
+    for (const [i, path] of missing.entries()) {
+      b.textContent = `${i + 1} / ${missing.length}`;
+      try { await makeThumb(path); ok++; } catch {}
+    }
+    box.hidden = true;
+    msg(`მზადაა: ${ok} / ${missing.length}`, ok < missing.length);
+  });
+}
+
 async function listProducts() {
   view('products', '<p class="loading">იტვირთება…</p>');
   products = await api('products');
@@ -121,8 +141,10 @@ async function listProducts() {
       <select data-cat aria-label="კატეგორია"><option value="">ყველა კატეგორია</option>${Object.entries(CATS).map(([k, v]) => `<option value="${k}"${st.cat === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <select data-av aria-label="მარაგი"><option value="">ყველა</option><option value="1"${st.av === '1' ? ' selected' : ''}>მარაგშია</option><option value="0"${st.av === '0' ? ' selected' : ''}>ამოწურულია</option></select>
     </div>
+    <div class="card" data-thumbs hidden></div>
     <div class="list" data-list></div>`,
   );
+  offerThumbs();
   const draw = () => {
     const q = $('[data-q]').value.trim().toLowerCase();
     const cat = $('[data-cat]').value;
@@ -388,6 +410,9 @@ async function editSettings() {
   const s = await api('settings');
   const extras = (s.extras || []).map((x) => ({ ...x }));
   const slides = (s.slides || []).map((x) => ({ ...x }));
+  const help = s.trust_help;
+  const trust = { rating: { score: '', count: '', url: '', ...s.trust?.rating }, reviews: (s.trust?.reviews || []).map((x) => ({ ...x })) };
+  for (const k of ['payment', 'photo', 'fresh', 'refund', 'team']) trust[k] = { ka: '', en: '', ru: '', ...s.trust?.[k] };
   const fld = (k, label, type = 'text') => `<label class="f"><span>${label}</span><input name="${k}" type="${type}" value="${esc(s[k] ?? '')}"></label>`;
   view(
     'settings',
@@ -405,10 +430,25 @@ async function editSettings() {
       </div>
       <div class="card"><h2>საჩუქრები კალათაში</h2><div data-extras></div><button type="button" class="btn btn-s" data-add-extra>+ საჩუქარი</button></div>
       <div class="card"><h2>შეთავაზებები მთავარ გვერდზე</h2><div data-slides></div><button type="button" class="btn btn-s" data-add-slide>+ შეთავაზება</button></div>
+      <div class="card"><h2>ნდობა</h2>
+        <p class="muted">აქ ჩაწერე მხოლოდ ის, რასაც ნამდვილად ასრულებ. ცარიელი ველი საიტზე არ ჩანს. ინგლისური და რუსული ტექსტი ცალკე იწერება, თორემ იმ ენაზე არ გამოჩნდება.</p>
+        ${['payment', 'photo', 'fresh', 'refund', 'team'].map((k) => `<details class="sub"${trust[k].ka ? '' : ' open'}><summary><b>${esc(help[k][0])}</b></summary><p class="muted">${esc(help[k][1])}</p>
+          ${[['ka', 'ქართული'], ['en', 'English'], ['ru', 'Русский']].map(([l, n]) => `<label class="f"><span>${n}</span><textarea rows="2" maxlength="600" data-tr="${k}" data-l="${l}">${esc(trust[k][l])}</textarea></label>`).join('')}</details>`).join('')}
+        <div class="sub"><b>${esc(help.rating[0])}</b><p class="muted">${esc(help.rating[1])}</p>
+          <div class="two"><label class="f"><span>ქულა (5-დან)</span><input data-rt="score" inputmode="decimal" value="${esc(trust.rating.score)}"></label><label class="f"><span>შეფასებების რაოდენობა</span><input data-rt="count" inputmode="numeric" value="${esc(trust.rating.count)}"></label></div>
+          <label class="f"><span>ბმული</span><input data-rt="url" type="url" placeholder="https://" value="${esc(trust.rating.url)}"></label></div>
+        <div class="sub"><b>${esc(help.reviews[0])}</b><p class="muted">${esc(help.reviews[1])}</p><div data-reviews></div><button type="button" class="btn btn-s" data-add-review>+ შეფასება</button></div>
+      </div>
       <div class="sticky-save"><div class="row"><span class="grow"></span><button class="btn btn-p" data-save>შენახვა</button></div></div>
     </form>`,
   );
   const form = $('[data-form]');
+  const drawReviews = () => {
+    $('[data-reviews]').innerHTML = trust.reviews
+      .map((x, i) => `<div class="sub"><textarea class="input" rows="2" maxlength="400" data-rv="${i}" data-k="text" placeholder="ტექსტი" aria-label="შეფასების ტექსტი">${esc(x.text)}</textarea><div class="two" style="margin-top:6px"><input class="input" data-rv="${i}" data-k="name" value="${esc(x.name)}" placeholder="სახელი" aria-label="სახელი"><input class="input" data-rv="${i}" data-k="source" value="${esc(x.source)}" placeholder="სად დაწერა: Google, Instagram" aria-label="წყარო"></div><button type="button" class="btn btn-s btn-d" data-rmr="${i}" style="margin-top:6px">წაშლა</button></div>`)
+      .join('');
+  };
+  drawReviews();
   const drawExtras = () => {
     $('[data-extras]').innerHTML = extras
       .map((x, i) => `<div class="row sub"><input class="input grow" data-ex="${i}" data-k="name" value="${esc(x.name)}" placeholder="დასახელება" aria-label="დასახელება"><input class="input" style="width:110px" type="number" data-ex="${i}" data-k="price" value="${esc(x.price)}" aria-label="ფასი"><button type="button" class="btn btn-s btn-d" data-rmx="${i}">წაშლა</button></div>`)
@@ -439,11 +479,16 @@ async function editSettings() {
     const t = e.target;
     if (t.dataset.ex) extras[+t.dataset.ex][t.dataset.k] = t.value;
     if (t.dataset.sl) slides[+t.dataset.sl][t.dataset.k] = t.value;
+    if (t.dataset.tr) trust[t.dataset.tr][t.dataset.l] = t.value;
+    if (t.dataset.rt) trust.rating[t.dataset.rt] = t.value;
+    if (t.dataset.rv) trust.reviews[+t.dataset.rv][t.dataset.k] = t.value;
   });
   form.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-add-extra]')) { extras.push({ name: '', price: 0 }); drawExtras(); }
     if (t.closest('[data-rmx]')) { extras.splice(+t.closest('[data-rmx]').dataset.rmx, 1); dirty = true; drawExtras(); }
+    if (t.closest('[data-add-review]')) { trust.reviews.push({ text: '', name: '', source: '' }); drawReviews(); }
+    if (t.closest('[data-rmr]')) { trust.reviews.splice(+t.closest('[data-rmr]').dataset.rmr, 1); dirty = true; drawReviews(); }
     if (t.closest('[data-add-slide]')) { slides.push({ image: '', title: '', subtitle: '', note: '', button_text: 'ნახვა', button_link: '/' }); drawSlides(); }
     if (t.closest('[data-rms]')) { if (confirm('წავშალო შეთავაზება?')) { slides.splice(+t.closest('[data-rms]').dataset.rms, 1); dirty = true; drawSlides(); } }
     const mv = t.closest('[data-slm]');
@@ -457,7 +502,9 @@ async function editSettings() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = form.elements;
-    const body = { ...s, extras, slides };
+    const r = trust.rating;
+    if ((r.score || r.count || r.url) && !(Number(String(r.score).replace(',', '.')) > 0 && Number(r.count) > 0 && /^https:\/\//.test(r.url))) return msg('რეიტინგს სამივე ველი სჭირდება: ქულა, რაოდენობა და ბმული', true);
+    const body = { ...s, extras, slides, trust };
     for (const k of ['name', 'tagline', 'phone', 'whatsapp', 'instagram', 'email', 'address', 'hours', 'about', 'delivery_fee', 'delivery_note']) body[k] = f[k].value;
     try { await api('settings', { method: 'PUT', body }); dirty = false; msg('შენახულია'); } catch (x) { msg(x.message, true); }
   });

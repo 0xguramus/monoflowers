@@ -116,6 +116,8 @@
       $('[data-price-now]').innerHTML = `<b>${gel(price)}</b>${off ? ` <s>${gel(old)}</s> <span class="save">-${off}%</span>` : ''}`;
       const badge = $('[data-off]');
       if (badge) { badge.hidden = !off; badge.textContent = `-${off}%`; }
+      const total = $('[data-total]');
+      if (total) total.textContent = gel(price + MF.fee);
       const bar = $('[data-buybar]');
       if (bar) { $('[data-bar-price]', bar).textContent = gel(price); $('[data-bar-name]', bar).textContent = d.name; }
       return;
@@ -134,6 +136,10 @@
     }
     const menu = $('details.menu[open]');
     if (menu && !e.target.closest('details.menu')) menu.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    const menu = e.key === 'Escape' && $('details.menu[open]');
+    if (menu) { menu.open = false; $('summary', menu).focus(); }
   });
 
   // ---------- catalog filters ----------
@@ -222,6 +228,30 @@
     }, { passive: true });
   }
 
+  // ---------- roses by the stem ----------
+  $$('[data-roses]').forEach((f) => {
+    const d = JSON.parse(f.dataset.roses);
+    const out = $('[data-roses-out]', f);
+    const go = $('[data-roses-go]', f);
+    const draw = () => {
+      const n = f.elements.n.value;
+      const c = f.elements.c.value;
+      const hit = d.ready[c]?.[n];
+      const color = d.colors[c];
+      out.innerHTML = hit
+        ? `<b>${escH(hit.name)}</b><strong>${escH(hit.price)}</strong>`
+        : `<b>${escH(n ? d.picked.replace('{n}', n) : d.pickedOther)}</b><span>${escH(color)}</span>`;
+      go.classList.toggle('btn-wa', !hit);
+      go.classList.toggle('btn-primary', !!hit);
+      $('svg', go).style.display = hit ? 'none' : '';
+      $('span', go).textContent = hit ? d.buy : d.ask;
+      go.href = hit ? hit.url : `https://wa.me/${MF.wa}?text=${encodeURIComponent((n ? d.msg.replace('{n}', n) : d.msgOther).replace('{c}', color.toLowerCase()))}`;
+    };
+    f.addEventListener('change', draw);
+    f.addEventListener('submit', (e) => e.preventDefault());
+    draw();
+  });
+
   // ---------- product list (for favorites + cart refresh) ----------
   let productsP;
   const products = () => (productsP ||= fetch('/api/products.json?lang=' + (MF.lang || 'ka')).then((r) => r.json()).catch(() => []));
@@ -238,11 +268,11 @@
       .map((p) => {
         const off = p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
         return `<article class="card${p.available ? '' : ' is-out'}"><div class="card-media">
-      <a href="${pre}/products/${escH(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${escH(p.img)}" alt="" loading="lazy"></a>
+      <a href="${pre}/products/${escH(p.slug)}/" class="card-img" tabindex="-1" aria-hidden="true"><img src="${escH(p.img)}${p.img.startsWith('/img/products/') ? '?w=640' : ''}" alt="" loading="lazy" width="400" height="400"></a>
       ${!p.available ? `<span class="badge badge-out">${T('ამოწურულია')}</span>` : off ? `<span class="badge">-${off}%</span>` : ''}
       <button class="icon-btn fav-btn" type="button" data-fav="${escH(p.slug)}" aria-pressed="true" aria-label="${T('რჩეულებიდან ამოღება')}">${heart}</button>
-    </div><div class="card-body"><h3 class="card-title"><a href="${pre}/products/${escH(p.slug)}/">${escH(p.name)}</a></h3>
-      <div class="card-buy"><p class="price"><b>${p.options?.some((x) => x.price !== p.price) ? T('{p}-დან').replace('{p}', gel(p.price)) : gel(p.price)}</b>${off ? ` <s>${gel(p.old_price)}</s>` : ''}</p>
+    </div><div class="card-body"><h3 class="card-title"><a href="${pre}/products/${escH(p.slug)}/">${escH(p.name)}</a></h3>${p.text ? `<p class="card-desc">${escH(p.text)}</p>` : ''}
+      <div class="card-buy"><p class="price"><b>${p.options?.some((x) => x.price !== p.price) ? T('{p}-დან').replace('{p}', gel(p.price)) : gel(p.price)}</b>${off ? `<s>${gel(p.old_price)}</s>` : ''}</p>
       ${!p.available ? '' : p.options ? `<a class="add-btn" href="${pre}/products/${escH(p.slug)}/" aria-label="${T('აირჩიე ვარიანტი')}: ${escH(p.name)}">${plus}</a>` : `<button class="add-btn" type="button" data-add="${escH(p.slug)}" data-name="${escH(p.name)}" data-ka="${escH(p.ka)}" data-price="${p.price}" data-img="${escH(p.img)}" aria-label="${T('კალათაში დამატება')}: ${escH(p.name)}">${plus}</button>`}</div></div></article>`;
       })
       .join('');
@@ -270,7 +300,7 @@
       const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
       return { date: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
     };
-    const SLOTS = [[12, 14], [14, 16], [16, 18], [18, 20], [20, 22], [22, 23]];
+    const SLOTS = MF.slots || [];
     const slotsFor = (date) => {
       const now = tbilisiNow();
       return SLOTS.filter(([, end]) => date !== now.date || end * 60 - 60 >= now.min).map(([a, b]) => `${a}:00–${b}:00`);
@@ -286,8 +316,16 @@
       const list = slotsFor(dateIn.value);
       sel.innerHTML = `<option value="">${T(list.length ? 'აირჩიე დრო' : 'ამ დღეს თავისუფალი დრო აღარ არის')}</option>` + list.map((s) => `<option${s === keep ? ' selected' : ''}>${s}</option>`).join('');
     };
-    dateIn.addEventListener('change', fillSlots);
-    fillSlots();
+    // "Today" and "tomorrow" save opening the calendar.
+    const days = $$('[data-day]');
+    const dayDates = [now.date, addDay(now.date)];
+    const paintDays = () => {
+      fillSlots();
+      days.forEach((b, i) => { b.setAttribute('aria-pressed', dateIn.value === dayDates[i]); b.disabled = !slotsFor(dayDates[i]).length; });
+    };
+    days.forEach((b, i) => b.addEventListener('click', () => { dateIn.value = dayDates[i]; paintDays(); }));
+    dateIn.addEventListener('change', paintDays);
+    paintDays();
 
     const saved = load(FORM, {});
     for (const k of ['name', 'phone', 'address', 'recipient']) if (saved[k]) form.elements[k].value = saved[k];
@@ -398,8 +436,8 @@
       const er = $('[data-error]');
       er.textContent = T(msg);
       er.hidden = !msg;
-      $$('.field.invalid', form).forEach((f) => f.classList.remove('invalid'));
-      if (field) { field.closest('.field')?.classList.add('invalid'); field.focus(); }
+      $$('.field.invalid', form).forEach((f) => { f.classList.remove('invalid'); $('[aria-invalid]', f)?.removeAttribute('aria-invalid'); });
+      if (field) { field.closest('.field')?.classList.add('invalid'); field.setAttribute('aria-invalid', 'true'); field.focus(); }
     };
 
     let sending = false;
@@ -507,7 +545,7 @@
   const metaTheme = $('meta[name="theme-color"]');
   function paintTheme() {
     const dark = root.getAttribute('data-theme') === 'dark';
-    if (metaTheme) metaTheme.content = dark ? '#111412' : '#ffffff';
+    if (metaTheme) metaTheme.content = dark ? '#171112' : '#ffffff';
     $$('[data-theme-toggle]').forEach((b) => {
       b.setAttribute('aria-pressed', String(dark));
       b.setAttribute('aria-label', T(dark ? 'ღია რეჟიმი' : 'მუქი რეჟიმი'));
