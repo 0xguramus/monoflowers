@@ -53,6 +53,7 @@ export const COPY = {
     reviews: 'რას ამბობენ მყიდველები',
     faqH: ['ხშირი', 'კითხვები'],
     faqAll: 'ყველა კითხვა',
+    faqShort: 'კითხვები',
     faqTitle: 'ხშირი კითხვები: მიტანა, გადახდა, შეკვეთა',
     faqDesc: 'რა ღირს მიტანა, როგორ ვიხდი, შემიძლია თუ არა დღესვე მივიღო თაიგული და რა ხდება შეკვეთის გაგზავნის შემდეგ.',
     faq: [
@@ -69,7 +70,7 @@ export const COPY = {
       ['შემიძლია შეკვეთა შევცვალო ან გავაუქმო?', '', 'refund'],
     ],
     delivery: {
-      nav: 'მიტანა და გადახდა', h1: ['მიტანა', 'და გადახდა'],
+      nav: 'მიტანა და გადახდა', short: 'მიტანა', h1: ['მიტანა', 'და გადახდა'],
       title: 'ყვავილების მიტანა თბილისში: ფასი, დრო, გადახდა',
       desc: 'მიტანა თბილისში {fee}, {hours}. აირჩიე ორსაათიანი შუალედი ან გაიტანე ვაკის მაღაზიიდან.',
       blocks: [
@@ -145,6 +146,7 @@ export const COPY = {
     reviews: 'What customers say',
     faqH: ['Common', 'questions'],
     faqAll: 'All questions',
+    faqShort: 'Questions',
     faqTitle: 'Questions about delivery, payment and ordering',
     faqDesc: 'What delivery costs, how you pay, whether you can get a bouquet today and what happens after you send the order.',
     faq: [
@@ -161,7 +163,7 @@ export const COPY = {
       ['Can I change or cancel an order?', '', 'refund'],
     ],
     delivery: {
-      nav: 'Delivery and payment', h1: ['Delivery', 'and payment'],
+      nav: 'Delivery and payment', short: 'Delivery', h1: ['Delivery', 'and payment'],
       title: 'Flower delivery in Tbilisi: price, times, payment',
       desc: 'Delivery in Tbilisi {fee}, {hours}. Choose a two-hour window or pick up from our Vake shop.',
       blocks: [
@@ -237,6 +239,7 @@ export const COPY = {
     reviews: 'Что говорят покупатели',
     faqH: ['Частые', 'вопросы'],
     faqAll: 'Все вопросы',
+    faqShort: 'Вопросы',
     faqTitle: 'Частые вопросы: доставка, оплата, заказ',
     faqDesc: 'Сколько стоит доставка, как оплатить, можно ли получить букет сегодня и что происходит после отправки заказа.',
     faq: [
@@ -253,7 +256,7 @@ export const COPY = {
       ['Можно изменить или отменить заказ?', '', 'refund'],
     ],
     delivery: {
-      nav: 'Доставка и оплата', h1: ['Доставка', 'и оплата'],
+      nav: 'Доставка и оплата', short: 'Доставка', h1: ['Доставка', 'и оплата'],
       title: 'Доставка цветов по Тбилиси: цена, время, оплата',
       desc: 'Доставка по Тбилиси {fee}, {hours}. Выберите двухчасовой интервал или заберите букет в Ваке.',
       blocks: [

@@ -82,8 +82,8 @@ export function card(s, p, { eager = false, level = 3 } = {}) {
 const navLinks = (s) => [
   ['/catalog/', s.t('კატალოგი')],
   ['/roses/', s.c.home.cta2],
-  ['/delivery/', s.c.delivery.nav],
-  ['/faq/', s.c.faqH.join(' ')],
+  ['/delivery/', s.c.delivery.short],
+  ['/faq/', s.c.faqShort],
   ['/about/', s.t('ჩვენ შესახებ')],
   ['/contact/', s.t('კონტაქტი')],
 ];
