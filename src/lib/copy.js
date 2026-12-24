@@ -3,7 +3,7 @@
 export const COPY = {
   ka: {
     home: {
-      title: 'თაიგულების მიტანა თბილისში, ყვავილების მაღაზია ვაკეში',
+      title: 'ყვავილების მიტანა თბილისში, მაღაზია ვაკეში',
       desc: 'ხელით შეკრული თაიგულები და ვარდები ცალობით. მიტანა თბილისში {fee}, {hours}. აირჩიე თაიგული და დრო, შეკვეთა WhatsApp-ში დაასრულე.',
       h1: ['ხელით შეკრული თაიგულები,', 'მიტანით თბილისში'],
       sub: 'აირჩიე მზა თაიგული ან გვითხარი, რამდენი ვარდი გინდა. ვაკის მაღაზიაში შევკრავთ და შენს არჩეულ დროს მივიტანთ.',
@@ -71,7 +71,7 @@ export const COPY = {
     ],
     delivery: {
       nav: 'მიტანა და გადახდა', short: 'მიტანა', h1: ['მიტანა', 'და გადახდა'],
-      title: 'ყვავილების მიტანა თბილისში: ფასი, დრო, გადახდა',
+      title: 'რა ღირს მიტანა თბილისში: ფასი, დრო, გადახდა',
       desc: 'მიტანა თბილისში {fee}, {hours}. აირჩიე ორსაათიანი შუალედი ან გაიტანე ვაკის მაღაზიიდან.',
       blocks: [
         ['მიტანა თბილისში', 'ღირს {fee}. შეკვეთისას ირჩევ დღესა და დროის შუალედს: {slots}.'],
@@ -84,7 +84,7 @@ export const COPY = {
     },
     about: { title: 'ჩვენ შესახებ: ყვავილების მაღაზია ვაკეში', team: 'ვინ კრავს შენს თაიგულს', visit: 'გვესტუმრე', map: 'რუკაზე ნახვა' },
     contactTitle: 'კონტაქტი: მისამართი, ტელეფონი, WhatsApp',
-    product: { total: 'მიტანით თბილისში სულ {p}', ask: 'კითხვა ამ თაიგულზე', askMsg: 'გამარჯობა! კითხვა მაქვს ამ თაიგულზე:', order: 'შეკვეთა', howGet: 'როგორ მივიღებ?', howPay: 'როგორ ვიხდი?', change: 'თუ რამე ისე არ არის' },
+    product: { title: '{x} თბილისში', total: 'მიტანით თბილისში სულ {p}', ask: 'კითხვა ამ თაიგულზე', askMsg: 'გამარჯობა! კითხვა მაქვს ამ თაიგულზე:', order: 'შეკვეთა', howGet: 'როგორ მივიღებ?', howPay: 'როგორ ვიხდი?', change: 'თუ რამე ისე არ არის' },
     cart: { noPay: 'ახლა არაფერს იხდი. ჯერ მარაგსა და დროს დაგიდასტურებთ.', addrHint: 'თუ ზუსტად არ იცი, ჩაწერე უბანი ან ქუჩა და მიმღების ტელეფონი.', who: 'ვისთან დაგიკავშირდეთ', where: 'სად და როდის', send: 'შეკვეთის გაგზავნა WhatsApp-ში' },
     cat: {
       '': ['თაიგულების კატალოგი: ფასები და მიტანა თბილისში', 'ყველა თაიგული', 'აირჩიე ფერით, ფასით ან ყვავილით. ფასი ყველა თაიგულზე წერია, მიტანა კი {fee} ღირს.'],
@@ -164,7 +164,7 @@ export const COPY = {
     ],
     delivery: {
       nav: 'Delivery and payment', short: 'Delivery', h1: ['Delivery', 'and payment'],
-      title: 'Flower delivery in Tbilisi: price, times, payment',
+      title: 'Delivery price, times and payment in Tbilisi',
       desc: 'Delivery in Tbilisi {fee}, {hours}. Choose a two-hour window or pick up from our Vake shop.',
       blocks: [
         ['Delivery in Tbilisi', 'It costs {fee}. When ordering you choose the day and a time window: {slots}.'],
@@ -177,7 +177,7 @@ export const COPY = {
     },
     about: { title: 'About us: a flower shop in Vake, Tbilisi', team: 'Who ties your bouquet', visit: 'Visit us', map: 'Open in maps' },
     contactTitle: 'Contact: address, phone, WhatsApp',
-    product: { total: '{p} in total with delivery in Tbilisi', ask: 'Ask about this bouquet', askMsg: 'Hello! I have a question about this bouquet:', order: 'Order', howGet: 'How will I get it?', howPay: 'How do I pay?', change: 'If something is wrong' },
+    product: { title: '{x} in Tbilisi', total: '{p} in total with delivery in Tbilisi', ask: 'Ask about this bouquet', askMsg: 'Hello! I have a question about this bouquet:', order: 'Order', howGet: 'How will I get it?', howPay: 'How do I pay?', change: 'If something is wrong' },
     cart: { noPay: 'You pay nothing now. We confirm stock and time first.', addrHint: 'If you are not sure, write the district or street and the recipient’s phone.', who: 'Who should we contact', where: 'Where and when', send: 'Send the order on WhatsApp' },
     cat: {
       '': ['Bouquet catalogue: prices and delivery in Tbilisi', 'All bouquets', 'Choose by colour, price or flower. Every bouquet shows its price, and delivery is {fee}.'],
@@ -257,7 +257,7 @@ export const COPY = {
     ],
     delivery: {
       nav: 'Доставка и оплата', short: 'Доставка', h1: ['Доставка', 'и оплата'],
-      title: 'Доставка цветов по Тбилиси: цена, время, оплата',
+      title: 'Сколько стоит доставка по Тбилиси: цена, время, оплата',
       desc: 'Доставка по Тбилиси {fee}, {hours}. Выберите двухчасовой интервал или заберите букет в Ваке.',
       blocks: [
         ['Доставка по Тбилиси', 'Стоит {fee}. При заказе вы выбираете день и интервал: {slots}.'],
@@ -270,7 +270,7 @@ export const COPY = {
     },
     about: { title: 'О нас: цветочный магазин в Ваке, Тбилиси', team: 'Кто собирает ваш букет', visit: 'Приходите к нам', map: 'Открыть на карте' },
     contactTitle: 'Контакты: адрес, телефон, WhatsApp',
-    product: { total: 'Всего {p} с доставкой по Тбилиси', ask: 'Спросить об этом букете', askMsg: 'Здравствуйте! У меня вопрос об этом букете:', order: 'Заказать', howGet: 'Как я его получу?', howPay: 'Как оплатить?', change: 'Если что-то не так' },
+    product: { title: '{x} в Тбилиси', total: 'Всего {p} с доставкой по Тбилиси', ask: 'Спросить об этом букете', askMsg: 'Здравствуйте! У меня вопрос об этом букете:', order: 'Заказать', howGet: 'Как я его получу?', howPay: 'Как оплатить?', change: 'Если что-то не так' },
     cart: { noPay: 'Сейчас вы ничего не платите. Сначала подтвердим наличие и время.', addrHint: 'Если не знаете точно, напишите район или улицу и телефон получателя.', who: 'С кем связаться', where: 'Куда и когда', send: 'Отправить заказ в WhatsApp' },
     cat: {
       '': ['Каталог букетов: цены и доставка по Тбилиси', 'Все букеты', 'Выбирайте по цвету, цене или цветку. Цена указана на каждом букете, доставка {fee}.'],

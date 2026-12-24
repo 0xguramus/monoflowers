@@ -92,6 +92,24 @@ export function colorsOf(description) {
   return found.length > 2 ? [...found, 'mixed'] : found;
 }
 
+// The flower part of a description, without the wrapping: "ვარდისფერი და თეთრი ყვავილები". It follows the name in the page title.
+const FLOWERS = {
+  ka: /^[^.]*?(?:თაიგული|ვარდები|ვარდი|ყვავილები|ქრიზანთემები|მზესუმზირები|მზესუმზირა)(?![ა-ჰ])/,
+  en: /^[^.]*?\b(?:roses?|flowers|chrysanthemums|sunflowers?)\b(?: in different colours)?/i,
+  ru: /^[^.]*?(?:роз[аы]?|цветы|цветов|хризантем[аы]?|подсолнух(?:и|ов)?)(?![а-яё])(?: (?:разных цветов|пастельных тонов))?/i,
+};
+const flowersOf = (description, lang) => (String(description || '').match(FLOWERS[lang]) || [''])[0].trim();
+const lowerFirst = (x) => x.charAt(0).toLowerCase() + x.slice(1);
+
+// "Snow White: ვარდისფერი და თეთრი ყვავილები" for the title. The name stays as it is in the admin panel.
+export function titleWith(p, lang) {
+  const what = flowersOf(p.description, lang);
+  return !what || p.name.toLowerCase().includes(what.toLowerCase()) ? p.name : `${p.name}: ${lowerFirst(what)}`;
+}
+
+// Words for a photo: the name and the description, as they are on the page.
+export const altText = (p) => (p.description ? `${p.name}: ${lowerFirst(p.description.trim().replace(/\.$/, ''))}` : p.name);
+
 const IDX = { en: 1, ru: 2 };
 export function localizeProduct(p, lang) {
   const x = PRODUCT_I18N[p.slug];

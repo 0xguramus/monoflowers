@@ -1,7 +1,7 @@
 import { esc, gel, discount, waHref, phoneHref, igHref, ORIGIN, CATEGORIES, fmtDate, markdown, plain, html } from './lib/util.js';
 import { listProducts, listPosts, getPost } from './lib/data.js';
 import { layout, card, icon, img, priceText, picture, heading } from './lib/layout.js';
-import { localizeProduct, SIZES, COLORS } from './lib/catalog-i18n.js';
+import { localizeProduct, SIZES, COLORS, titleWith, altText } from './lib/catalog-i18n.js';
 import { OPTION_KINDS, cheapest } from './lib/options.js';
 import { LANGS } from './lib/i18n.js';
 import { nearestSlot } from './lib/slots.js';
@@ -264,7 +264,7 @@ export async function homePage(env, s) {
     <div class="hero-actions"><a class="btn btn-cream btn-lg" href="${u('/catalog/')}">${esc(c.home.cta)}</a><a class="btn btn-line btn-lg" href="${u('/roses/')}">${esc(c.home.cta2)}</a></div>
     <p class="hero-near">${icon.clock}<span>${esc(c.nearest)}: <b>${esc(near.today ? c.today : c.tomorrow)}, ${near.text}</b></span></p>
   </div>
-  ${hero ? `<a class="hero-pic" href="${u(`/products/${hero.slug}/`)}">${picture(img(hero), '(min-width: 960px) 520px, 100vw', `alt="${esc(hero.name)}" fetchpriority="high" width="640" height="640"`)}<span class="hero-tag"><b>${esc(hero.name)}</b> ${priceText(s, hero)}</span></a>` : ''}
+  ${hero ? `<a class="hero-pic" href="${u(`/products/${hero.slug}/`)}">${picture(img(hero), '(min-width: 960px) 520px, 100vw', `alt="${esc(altText(hero))}" fetchpriority="high" width="640" height="640"`)}<span class="hero-tag"><b>${esc(hero.name)}</b> ${priceText(s, hero)}</span></a>` : ''}
 </div></section>
 <section class="wrap"><ul class="facts">
   <li>${icon.truck}<span>${esc(c.facts[0])}</span><b>${gel(s.delivery_fee)}</b></li>
@@ -394,7 +394,7 @@ export async function productPage(env, s, slug, wanted) {
   const url = ORIGIN + u(`/products/${p.slug}/`);
   const both = p.name === p.name_ka ? `„${p.name}“` : `„${p.name}“ / „${p.name_ka}“`;
   const imgs = p.images.length ? p.images : ['/logo-square.jpg'];
-  const gallery = imgs.map((src, i) => `<img src="${esc(src)}" alt="${esc(p.name)}${imgs.length > 1 ? ` — ${t('ფოტო')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1000">`).join('');
+  const gallery = imgs.map((src, i) => `<img src="${esc(src)}" alt="${esc(altText(p))}${imgs.length > 1 ? ` — ${t('ფოტო')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1000">`).join('');
   const dots = imgs.length > 1 ? `<div class="dots" aria-hidden="true">${imgs.map((_, i) => `<span${i ? '' : ' class="on"'}></span>`).join('')}</div>` : '';
   const body = `
 <div class="wrap">
@@ -438,7 +438,7 @@ export async function productPage(env, s, slug, wanted) {
 </div>`;
   return html(
     layout(s, {
-      title: `${p.name}, ${priceText(s, p)}: ${t(CATEGORIES[p.category] || 'კატალოგი')}`,
+      title: s.c.product.title.replace('{x}', () => titleWith(p, s.lang)),
       path: `/products/${p.slug}/`,
       description: plain(`${p.name}: ${p.description || ''} ${priceText(s, p)}. ${t('მიტანა თბილისში')} ${gel(s.delivery_fee)}, ${s.hours}.`),
       image: img(p),

@@ -2,6 +2,7 @@ import { esc, gel, discount, phoneHref, waHref, igHref, ORIGIN, CATEGORIES } fro
 import { isNew } from './data.js';
 import { LANGS, LANG_NAMES, OG_LOCALE, clientStrings } from './i18n.js';
 import { SLOTS } from './slots.js';
+import { altText } from './catalog-i18n.js';
 
 export const ASSET_V = '14';
 
@@ -64,7 +65,7 @@ export function card(s, p, { eager = false, level = 3 } = {}) {
       : `<button class="add-btn" type="button" data-add="${esc(p.slug)}" data-name="${esc(p.name)}" data-ka="${esc(p.name_ka)}" data-price="${p.price}" data-img="${esc(img(p))}" aria-label="${t('კალათაში დამატება')}: ${esc(p.name)}">${icon.plus}</button>`;
   return `<article class="card${p.available ? '' : ' is-out'}" ${data}>
   <div class="card-media">
-    <a href="${href}" class="card-img" tabindex="-1" aria-hidden="true">${picture(img(p), CARD_SIZES, `alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="400" height="400"`)}</a>
+    <a href="${href}" class="card-img" tabindex="-1" aria-hidden="true">${picture(img(p), CARD_SIZES, `alt="${esc(altText(p))}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="400" height="400"`)}</a>
     ${badge}
     <button class="icon-btn fav-btn" type="button" data-fav="${esc(p.slug)}" aria-label="${t('რჩეულებში დამატება')}: ${esc(p.name)}" aria-pressed="false">${icon.heart}</button>
   </div>
