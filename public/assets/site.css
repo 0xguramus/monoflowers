@@ -357,7 +357,7 @@ body.has-cartbar .buybar { display: none; }
 /* ---------- cart and order form ---------- */
 .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 6px; color: var(--muted); font-size: 15px; text-decoration: none; }
 .page-cart h1, .page-h { margin: 6px 0 18px; font-size: 28px; }
-.empty-box { padding: 24px 0 48px; }
+.empty-box { padding-block: 24px 48px; }
 .empty-box p { color: var(--text-2); }
 .done h2 { margin-bottom: 8px; }
 .done .btn { margin: 8px 8px 0 0; }
